@@ -24,6 +24,7 @@ import SummaryCard from '../components/SummaryCard'
 import UrgentInvoiceRow from '../components/UrgentInvoiceRow'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah } from '../utils/format'
+import TenantHome from './tenant/TenantHome'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -71,15 +72,9 @@ export default function Dashboard() {
     // TODO: hubungkan tombol Kirim Pengingat ke alur pengingat WhatsApp
   }
 
-  // Placeholder khusus peran penghuni
+  // Konten khusus peran penghuni
   if (!isOwner) {
-    return (
-      <Card className="p-6 text-center max-w-md mx-auto my-8">
-        <p className="text-sm leading-[22px] font-semibold text-ink">
-          Beranda Penghuni belum dibuat
-        </p>
-      </Card>
-    )
+    return <TenantHome />
   }
 
   // Kondisi Memuat

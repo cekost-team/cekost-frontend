@@ -29,6 +29,7 @@ import SearchBar from '../components/SearchBar'
 import SummaryCard from '../components/SummaryCard'
 import { useAuth } from '../context/AuthContext'
 import { formatMonthYear, formatRupiah } from '../utils/format'
+import TenantInvoices from './tenant/TenantInvoices'
 
 function getCurrentPeriode() {
   const now = new Date()
@@ -174,15 +175,9 @@ export default function Invoices() {
     return sorted
   }, [invoices, search, statusFilter, methodFilter, sortBy])
 
-  // Placeholder khusus peran penghuni
+  // Konten khusus peran penghuni
   if (isTenant) {
-    return (
-      <Card className="p-6 text-center max-w-md mx-auto my-8">
-        <p className="text-sm leading-[22px] font-semibold text-ink">
-          Tagihan Saya belum dibuat
-        </p>
-      </Card>
-    )
+    return <TenantInvoices />
   }
 
   const periodeLabel = formatPeriodeLabel(periode)

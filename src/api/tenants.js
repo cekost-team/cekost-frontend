@@ -32,6 +32,7 @@ let tenantsStore = [
   },
   {
     id: 't-02',
+    userId: 'u2',
     nama: 'Dimas Setiawan',
     noHp: '6281398765432',
     kamarId: '02',
@@ -379,5 +380,25 @@ export async function checkoutTenant(id, tanggalKeluar = '2026-11-25') {
     }
   }
   const { data } = await axios.post(`/tenants/${id}/checkout`, { tanggalKeluar })
+  return data
+}
+
+export async function getMyTenant(userId) {
+  if (USE_DUMMY) {
+    await wait(200)
+    const targetUserId = userId || 'u2'
+    const found = tenantsStore.find(
+      (t) => t.userId === targetUserId && t.status === 'aktif'
+    )
+    if (!found) {
+      throw new Error('Data penghuni tidak ditemukan.')
+    }
+    return {
+      success: true,
+      message: 'Data penghuni berhasil dimuat',
+      data: found,
+    }
+  }
+  const { data } = await axios.get('/tenants/me')
   return data
 }

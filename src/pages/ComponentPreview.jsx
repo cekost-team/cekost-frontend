@@ -25,6 +25,7 @@ import InvoiceTable from '../components/InvoiceTable'
 import Select from '../components/Select'
 import BarChart from '../components/BarChart'
 import DonutChart from '../components/DonutChart'
+import TenantInvoiceTable from '../components/TenantInvoiceTable'
 
 export default function ComponentPreview() {
   const [clickCount, setClickCount] = useState(0)
@@ -664,6 +665,36 @@ export default function ComponentPreview() {
               />
             </Card>
           </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold text-ink">Tabel Tagihan Penghuni</h2>
+          <TenantInvoiceTable
+            totalInvoiceCount={2}
+            totalPaymentCount={2}
+            invoices={[
+              {
+                id: 'INV-2026-11-003',
+                periode: '2026-11',
+                jumlah: 1500000,
+                terbayar: 1000000,
+                sisa: 500000,
+                jatuhTempo: '2026-11-30',
+                status: 'sebagian',
+                pembayaran: [{ tanggal: '2026-11-02T10:15:00', jumlah: 1000000, metode: 'Transfer BCA' }],
+              },
+              {
+                id: 'INV-2026-10-002',
+                periode: '2026-10',
+                jumlah: 1500000,
+                terbayar: 1500000,
+                sisa: 0,
+                jatuhTempo: '2026-10-05',
+                status: 'lunas',
+                pembayaran: [{ tanggal: '2026-10-04T15:20:00', jumlah: 1500000, metode: 'QRIS CeKost' }],
+              },
+            ]}
+          />
         </section>
       </div>
     </div>

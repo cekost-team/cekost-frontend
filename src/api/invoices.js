@@ -1,4 +1,5 @@
 import axios from './axios'
+import { getMyTenant } from './tenants'
 
 const USE_DUMMY =
   import.meta.env.VITE_USE_DUMMY === 'true' ||
@@ -731,5 +732,51 @@ export async function createPayment(invoiceId, payload) {
     }
   }
   const { data } = await axios.post(`/invoices/${invoiceId}/payments`, payload)
+  return data
+}
+
+export async function getMyInvoices(userId) {
+  if (USE_DUMMY) {
+    await wait(200)
+    const tenantRes = await getMyTenant(userId)
+    const tenantId = tenantRes?.data?.id
+    const list = invoicesStore
+      .filter((inv) => inv.tenantId === tenantId)
+      .map(computeInvoice)
+      .sort((a, b) => b.periode.localeCompare(a.periode))
+    return {
+      success: true,
+      message: 'Daftar tagihan penghuni berhasil dimuat',
+      data: list,
+    }
+  }
+  const { data } = await axios.get('/invoices/me')
+  return data
+}
+
+export async function getMyPayments(userId) {
+  if (USE_DUMMY) {
+    const invRes = await getMyInvoices(userId)
+    const invoices = invRes?.data || []
+    const payments = invoices
+      .flatMap((inv) =>
+        (inv.pembayaran || []).map((p, idx) => ({
+          id: `${inv.id}-pay-${idx + 1}`,
+          invoiceId: inv.id,
+          periode: inv.periode,
+          tanggal: p.tanggal,
+          jumlah: Number(p.jumlah) || 0,
+          metode: p.metode || 'Transfer Bank',
+          status: inv.status,
+        }))
+      )
+      .sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)))
+    return {
+      success: true,
+      message: 'Riwayat pembayaran berhasil dimuat',
+      data: payments,
+    }
+  }
+  const { data } = await axios.get('/payments/me')
   return data
 }
