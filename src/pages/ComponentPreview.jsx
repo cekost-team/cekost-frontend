@@ -20,6 +20,11 @@ import RoomCard from '../components/RoomCard'
 import Textarea from '../components/Textarea'
 import TenantCard from '../components/TenantCard'
 import TenantTable from '../components/TenantTable'
+import InvoiceCard from '../components/InvoiceCard'
+import InvoiceTable from '../components/InvoiceTable'
+import Select from '../components/Select'
+import BarChart from '../components/BarChart'
+import DonutChart from '../components/DonutChart'
 
 export default function ComponentPreview() {
   const [clickCount, setClickCount] = useState(0)
@@ -305,6 +310,12 @@ export default function ComponentPreview() {
                 error="Catatan maksimal 250 karakter."
                 defaultValue="Terlalu panjang..."
               />
+
+              <Select label="Metode Pembayaran" defaultValue="transfer">
+                <option value="transfer">Transfer</option>
+                <option value="tunai">Tunai</option>
+                <option value="dompet_digital">Dompet Digital</option>
+              </Select>
             </div>
           </Card>
         </section>
@@ -570,6 +581,89 @@ export default function ComponentPreview() {
               />
             </div>
           </Card>
+
+          <Card title="InvoiceCard & InvoiceTable">
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <InvoiceCard
+                  invoice={{
+                    id: 'INV-2026-11-001',
+                    tenantNama: 'Rian Pratama',
+                    kamarNomor: '04',
+                    jatuhTempo: '2026-11-01',
+                    jumlah: 1200000,
+                    terbayar: 0,
+                    sisa: 1200000,
+                    status: 'telat',
+                  }}
+                />
+                <InvoiceCard
+                  invoice={{
+                    id: 'INV-2026-11-003',
+                    tenantNama: 'Dimas Setiawan',
+                    kamarNomor: '02',
+                    jatuhTempo: '2026-11-30',
+                    jumlah: 1500000,
+                    terbayar: 1000000,
+                    sisa: 500000,
+                    status: 'sebagian',
+                  }}
+                />
+              </div>
+
+              <InvoiceTable
+                invoices={[
+                  {
+                    id: 'INV-2026-11-004',
+                    tenantNama: 'Andi Saputra',
+                    kamarNomor: '01',
+                    lantai: 1,
+                    kamarTipe: 'Tunggal AC',
+                    tanggalTerbit: '2026-11-01',
+                    jatuhTempo: '2026-11-05',
+                    jumlah: 1500000,
+                    terbayar: 1500000,
+                    sisa: 0,
+                    status: 'lunas',
+                    keterangan: '4 Nov 2026, 14:15',
+                    pembayaran: [
+                      {
+                        tanggal: '2026-11-04T14:15:00',
+                        jumlah: 1500000,
+                        metode: 'Transfer BCA',
+                      },
+                    ],
+                  },
+                ]}
+              />
+            </div>
+          </Card>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold text-ink">Grafik Laporan (SVG)</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <Card className="lg:col-span-7">
+              <BarChart
+                data={[
+                  { period: '2026-09', label: 'Sep', pemasukan: 13400000, pengeluaran: 2575000 },
+                  { period: '2026-10', label: 'Okt', pemasukan: 13400000, pengeluaran: 2410000 },
+                  { period: '2026-11', label: 'Nov', pemasukan: 10700000, pengeluaran: 2450000, isCurrent: true },
+                ]}
+              />
+            </Card>
+            <Card className="lg:col-span-5 flex items-center justify-center">
+              <DonutChart
+                centerValue="83%"
+                centerLabel="Terisi"
+                segments={[
+                  { label: 'Terisi', value: 10, colorVar: 'var(--color-primary-600)' },
+                  { label: 'Siap Sewa', value: 2, colorVar: 'var(--color-status-paid)' },
+                  { label: 'Perbaikan', value: 0, colorVar: 'var(--color-status-repair)' },
+                ]}
+              />
+            </Card>
+          </div>
         </section>
       </div>
     </div>

@@ -8,6 +8,7 @@ import Rooms from "./pages/Rooms";
 import RoomForm from "./pages/RoomForm";
 import Tenants from "./pages/Tenants";
 import Invoices from "./pages/Invoices";
+import PaymentForm from "./pages/PaymentForm";
 import Reports from "./pages/Reports";
 import NotFound from "./pages/NotFound";
 import ComponentPreview from "./pages/ComponentPreview";
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="kamar/baru" element={<RoomForm />} />
             <Route path="kamar/:id/ubah" element={<RoomForm />} />
             <Route path="penghuni" element={<Tenants />} />
+            <Route path="tagihan/:id/bayar" element={<PaymentForm />} />
             <Route path="laporan" element={<Reports />} />
           </Route>
         </Route>
