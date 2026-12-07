@@ -16,7 +16,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { getTenants } from '../api/tenants'
+import { checkoutTenant, getTenants } from '../api/tenants'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import FilterChip from '../components/FilterChip'
@@ -72,27 +72,49 @@ export default function Tenants() {
   }
 
   const handleExport = () => {
-    // TODO: hubungkan aksi Ekspor Data penghuni
+    const rows = [['Nama','No HP','Kamar','Lantai','Status','Jatuh Tempo'], ...tenants.map((tenant) => [tenant.nama, tenant.noHp, tenant.kamarNomor, tenant.lantai, tenant.status, tenant.jatuhTempo])]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'data-penghuni-cekost.csv'
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
-  const handleViewInvoices = () => {
-    // TODO: hubungkan aksi Lihat Tagihan penghuni
+  const handleViewInvoices = (tenant) => {
+    navigate('/tagihan', { state: { tenantId: tenant?.id } })
   }
 
-  const handleEditTenant = () => {
-    // TODO: hubungkan aksi Ubah data penghuni
+  const handleEditTenant = (tenant) => {
+    if (!tenant) return
+    const nama = window.prompt('Nama penghuni', tenant.nama)
+    if (!nama) return
+    const noHp = window.prompt('Nomor WhatsApp', tenant.noHp || '')
+    import('../api/tenants').then(async ({ updateTenant }) => {
+      await updateTenant(tenant.id, { nama, noHp })
+      setRetryTrigger((value) => value + 1)
+    }).catch((err) => setError(err?.message || 'Gagal memperbarui penghuni'))
   }
 
-  const handleDetailTenant = () => {
-    // TODO: hubungkan aksi Detail penghuni
+  const handleDetailTenant = (tenant) => {
+    if (tenant) alert(`${tenant.nama}\nKamar ${tenant.kamarNomor}\nWhatsApp: ${tenant.noHp}`)
   }
 
-  const handleCheckoutTenant = () => {
-    // TODO: hubungkan aksi Check-out penghuni
+  const handleCheckoutTenant = async (tenant) => {
+    if (!tenant || !window.confirm(`Check-out penghuni ${tenant.nama}?`)) return
+    try {
+      await checkoutTenant(tenant.id)
+      setRetryTrigger((value) => value + 1)
+    } catch (err) {
+      setError(err?.message || 'Gagal melakukan check-out')
+    }
   }
 
-  const handleSendReminder = () => {
-    // TODO: hubungkan aksi kirim pengingat WhatsApp
+  const handleSendReminder = (tenant) => {
+    if (!tenant?.noHp) return
+    const message = encodeURIComponent(`Halo ${tenant.nama}, berikut pengingat tagihan kos CeKost bulan ini.`)
+    window.open(`https://wa.me/${String(tenant.noHp).replace(/\D/g, '')}?text=${message}`, '_blank')
   }
 
   const totalCount = tenants.length

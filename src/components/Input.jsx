@@ -50,6 +50,8 @@ export default function Input({
       ? 'text'
       : 'password'
     : type
+  const prefixPadding =
+    typeof prefix === 'string' && prefix.length > 3 ? 'pl-20' : 'pl-11'
 
   const hasError = Boolean(error)
   const describedBy = hasError ? errorId : helperText ? helperId : undefined
@@ -72,7 +74,7 @@ export default function Input({
 
       <div className="relative flex items-center">
         {prefix && (
-          <div className="absolute left-3.5 flex items-center pointer-events-none text-muted text-sm font-medium">
+          <div className="absolute left-3.5 z-10 whitespace-nowrap flex items-center pointer-events-none text-muted text-sm font-medium">
             {prefix}
           </div>
         )}
@@ -89,7 +91,7 @@ export default function Input({
           aria-invalid={hasError ? 'true' : 'false'}
           aria-describedby={describedBy}
           className={`h-11 w-full rounded-control bg-surface text-ink text-sm transition-colors border placeholder:text-muted focus:outline-none focus:ring-1 ${
-            prefix ? 'pl-11' : 'pl-3.5'
+            prefix ? prefixPadding : 'pl-3.5'
           } ${
             isPasswordType || suffix ? 'pr-11' : 'pr-3.5'
           } ${

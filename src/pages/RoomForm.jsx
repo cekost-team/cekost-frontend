@@ -27,6 +27,8 @@ import {
   Wifi,
   Zap,
   Armchair,
+  X,
+  Star,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { createRoom, getRoom, getRooms, updateRoom } from '../api/rooms'
@@ -119,6 +121,8 @@ export default function RoomForm() {
     { id: 'p2', src: roomPreview2, alt: 'Kamar Mandi Dalam', cover: false },
   ])
 
+  const fileInputRef = useRef(null)
+
   const [initialSnapshot, setInitialSnapshot] = useState('')
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
@@ -170,6 +174,18 @@ export default function RoomForm() {
             setInitialStatus(loadedStatus)
             setPenghuni(roomData.penghuni || null)
             setCatatan(loadedCatatan)
+            const loadedPhotos = Array.isArray(roomData.photos)
+              ? roomData.photos.map((src, idx) => ({
+                  id: `p-loaded-${idx}`,
+                  src,
+                  alt: `Foto Kamar ${idx + 1}`,
+                  cover: idx === 0,
+                }))
+              : [
+                  { id: 'p1', src: roomPreview1, alt: 'Foto Utama Kamar', cover: true },
+                  { id: 'p2', src: roomPreview2, alt: 'Kamar Mandi Dalam', cover: false },
+                ]
+            setPhotos(loadedPhotos)
             setInitialSnapshot(
               JSON.stringify({
                 nomor: loadedNomor,
@@ -182,6 +198,7 @@ export default function RoomForm() {
                 fasilitas: loadedFasilitas,
                 status: loadedStatus,
                 catatan: loadedCatatan,
+                photos: loadedPhotos.map((p) => p.src),
               })
             )
           }
@@ -198,6 +215,7 @@ export default function RoomForm() {
               fasilitas: [],
               status: 'tersedia',
               catatan: '',
+              photos: [],
             })
           )
         }
@@ -227,6 +245,7 @@ export default function RoomForm() {
         fasilitas,
         status,
         catatan,
+        photos: photos.map((p) => p.src),
       }),
     [
       nomor,
@@ -239,6 +258,7 @@ export default function RoomForm() {
       fasilitas,
       status,
       catatan,
+      photos,
     ]
   )
 
@@ -248,6 +268,85 @@ export default function RoomForm() {
   const toggleFacility = (val) => {
     setFasilitas((prev) =>
       prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
+    )
+  }
+
+  const handleFileSelect = (e) => {
+    const files = Array.from(e.target.files)
+    if (files.length === 0) return
+
+    const validFiles = files.filter((file) => {
+      const validTypes = ['image/jpeg', 'image/png', 'image/webp']
+      const maxSize = 5 * 1024 * 1024 // 5MB
+      if (!validTypes.includes(file.type)) {
+        alert(`File "${file.name}" harus berformat JPG, PNG, atau WEBP`)
+        return false
+      }
+      if (file.size > maxSize) {
+        alert(`File "${file.name}" melebihi batas 5MB`)
+        return false
+      }
+      return true
+    })
+
+    if (validFiles.length === 0) return
+
+    const remainingSlots = 8 - photos.length
+    const filesToAdd = validFiles.slice(0, remainingSlots)
+
+    if (filesToAdd.length < validFiles.length) {
+      alert(`Maksimal 8 foto. Hanya ${filesToAdd.length} foto pertama yang ditambahkan.`)
+    }
+
+    filesToAdd.forEach((file) => {
+      const reader = new FileReader()
+      reader.onload = (event) => {
+        const newPhoto = {
+          id: `p-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+          src: event.target.result,
+          alt: file.name,
+          cover: photos.length === 0,
+        }
+        setPhotos((prev) => [...prev, newPhoto])
+      }
+      reader.readAsDataURL(file)
+    })
+
+    // Reset file input
+    e.target.value = ''
+  }
+
+  const handleDragOver = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const handleDrop = (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    const files = Array.from(e.dataTransfer.files)
+    if (files.length > 0) {
+      // Create a synthetic event for handleFileSelect
+      const dt = new DataTransfer()
+      files.forEach((f) => dt.items.add(f))
+      handleFileSelect({ target: { files: dt.files } })
+    }
+  }
+
+  const removePhoto = (photoId) => {
+    setPhotos((prev) => {
+      const filtered = prev.filter((p) => p.id !== photoId)
+      // If removed photo was cover, make first remaining photo the cover
+      if (filtered.length > 0 && !filtered.some((p) => p.cover)) {
+        filtered[0].cover = true
+      }
+      return filtered
+    })
+  }
+
+  const setCoverPhoto = (photoId) => {
+    setPhotos((prev) =>
+      prev.map((p) => ({ ...p, cover: p.id === photoId }))
     )
   }
 
@@ -319,6 +418,7 @@ export default function RoomForm() {
       status: isOccupiedLocked ? 'terisi' : status,
       catatan: catatan.trim(),
       penghuni: isEdit ? penghuni : null,
+      photos: photos.map((p) => p.src),
     }
 
     try {
@@ -630,11 +730,15 @@ export default function RoomForm() {
                 prefix="Rp"
                 suffix="/ bulan"
                 placeholder="1.400.000"
-                value={formatThousands(hargaNum)}
+                value={hargaNum > 0 ? formatThousands(hargaNum) : ''}
                 onChange={(e) => {
                   const numeric = parseDigits(e.target.value)
                   setHargaNum(numeric)
                   if (errors.harga) setErrors((prev) => ({ ...prev, harga: '' }))
+                }}
+                onBlur={(e) => {
+                  const numeric = parseDigits(e.target.value)
+                  setHargaNum(numeric)
                 }}
                 error={errors.harga}
                 helperText="Rata-rata tarif sekitar: Rp 1.350.000 - Rp 1.500.000/bln."
@@ -647,8 +751,9 @@ export default function RoomForm() {
                 inputMode="numeric"
                 prefix="Rp"
                 placeholder="500.000"
-                value={formatThousands(depositNum)}
+                value={depositNum > 0 ? formatThousands(depositNum) : ''}
                 onChange={(e) => setDepositNum(parseDigits(e.target.value))}
+                onBlur={(e) => setDepositNum(parseDigits(e.target.value))}
                 helperText="Dikembalikan penuh saat penyewa checkout tanpa tunggakan/kerusakan."
               />
             </div>
@@ -751,22 +856,35 @@ export default function RoomForm() {
               step="Langkah 4/5"
             />
 
-            <div className="border-2 border-dashed border-line rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2 hover:border-primary-600 hover:bg-primary-50/20 transition-all cursor-pointer group">
-              <div className="w-14 h-14 rounded-full bg-primary-50 group-hover:bg-primary-100 flex items-center justify-center text-primary-600 transition-colors">
-                <CloudUpload className="w-7 h-7" aria-hidden="true" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <p className="text-sm leading-[22px] font-semibold text-ink">
-                  Tarik &amp; lepas foto kamar di sini, atau{' '}
-                  <span className="text-primary-600 underline">
-                    telusuri file
-                  </span>
-                </p>
-                <p className="text-xs leading-[18px] text-muted">
-                  Format file didukung: JPG, PNG, WEBP (Maksimal 5MB per file,
-                  disarankan min. 2 foto)
-                </p>
-              </div>
+            <div className="border-2 border-dashed border-line rounded-xl p-6 flex flex-col items-center justify-center text-center gap-2 hover:border-primary-600 hover:bg-primary-50/20 transition-all cursor-pointer group"
+                 onDragOver={handleDragOver}
+                 onDrop={handleDrop}>
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                onChange={handleFileSelect}
+                className="hidden"
+                id="room-photo-upload"
+              />
+              <label htmlFor="room-photo-upload" className="cursor-pointer w-full h-full flex flex-col items-center justify-center gap-2 text-center">
+                <div className="w-14 h-14 rounded-full bg-primary-50 group-hover:bg-primary-100 flex items-center justify-center text-primary-600 transition-colors">
+                  <CloudUpload className="w-7 h-7" aria-hidden="true" />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <p className="text-sm leading-[22px] font-semibold text-ink">
+                    Tarik &amp; lepas foto kamar di sini, atau{' '}
+                    <span className="text-primary-600 underline">
+                      telusuri file
+                    </span>
+                  </p>
+                  <p className="text-xs leading-[18px] text-muted">
+                    Format file didukung: JPG, PNG, WEBP (Maksimal 5MB per file,
+                    disarankan min. 2 foto)
+                  </p>
+                </div>
+              </label>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -789,14 +907,20 @@ export default function RoomForm() {
                         Foto Utama
                       </div>
                     )}
+                    {!photo.cover && (
+                      <button
+                        type="button"
+                        aria-label={`Jadikan foto utama`}
+                        onClick={() => setCoverPhoto(photo.id)}
+                        className="absolute top-2 left-2 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-7 lg:h-7 rounded-lg bg-surface/80 hover:bg-primary-100 hover:text-primary-700 text-muted flex items-center justify-center transition-colors shadow cursor-pointer"
+                      >
+                        <Star className="w-4 h-4" aria-hidden="true" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       aria-label={`Hapus ${photo.alt}`}
-                      onClick={() =>
-                        setPhotos((prev) =>
-                          prev.filter((item) => item.id !== photo.id)
-                        )
-                      }
+                      onClick={() => removePhoto(photo.id)}
                       className="absolute top-2 right-2 min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-7 lg:h-7 rounded-lg bg-surface/80 hover:bg-error hover:text-on-error text-ink flex items-center justify-center transition-colors shadow cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -804,28 +928,16 @@ export default function RoomForm() {
                   </div>
                 ))}
 
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPhotos((prev) =>
-                      prev.length < 8
-                        ? [
-                            ...prev,
-                            {
-                              id: `p-${prev.length + 1}`,
-                              src: roomPreview1,
-                              alt: `Foto Tambahan ${prev.length + 1}`,
-                              cover: false,
-                            },
-                          ]
-                        : prev
-                    )
-                  }
-                  className="min-h-[44px] border border-dashed border-line rounded-xl flex flex-col items-center justify-center gap-1 aspect-video hover:bg-surface-container-low transition-colors text-muted hover:text-primary-600 cursor-pointer"
-                >
-                  <ImagePlus className="w-6 h-6" aria-hidden="true" />
-                  <span className="text-[11px] leading-4">Tambah Foto</span>
-                </button>
+                {photos.length < 8 && (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[44px] border border-dashed border-line rounded-xl flex flex-col items-center justify-center gap-1 aspect-video hover:bg-surface-container-low transition-colors text-muted hover:text-primary-600 cursor-pointer"
+                  >
+                    <ImagePlus className="w-6 h-6" aria-hidden="true" />
+                    <span className="text-[11px] leading-4">Tambah Foto</span>
+                  </button>
+                )}
               </div>
             </div>
           </Card>

@@ -149,7 +149,7 @@ export async function getOwnerSummary() {
     return dummyOwnerSummary
   }
 
-  const res = await api.get('/reports/summary')
+  const res = await api.get('/dashboard/summary')
   return res.data.data
 }
 

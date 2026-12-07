@@ -205,7 +205,7 @@ export default function Login() {
             <div className="col-span-1 lg:col-span-7 p-5 sm:p-6 md:p-8 flex flex-col justify-between bg-surface">
               <div className="max-w-md w-full mx-auto">
                 {/* Header Logo & Identity */}
-                <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="flex items-center justify-center gap-3 mb-5">
                   <div className="flex items-center gap-3">
                     <img
                       src={cekostLogo}

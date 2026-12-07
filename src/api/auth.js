@@ -9,7 +9,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const dummyUsers = [
   {
     email: "owner@cekost.test",
-    password: "password123",
+    password: "12345678",
     user: { id: "u1", name: "Pemilik Contoh", email: "owner@cekost.test", role: "owner" },
   },
   {

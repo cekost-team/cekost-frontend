@@ -312,22 +312,34 @@ export async function createTenant(payload) {
   if (USE_DUMMY) {
     await wait(250)
     const nextId = `t-${String(tenantsStore.length + 1).padStart(2, '0')}`
+    
+    // Find selected room for details
+    const { getRooms } = await import('./rooms')
+    const roomsRes = await getRooms()
+    const roomsList = Array.isArray(roomsRes) ? roomsRes : roomsRes?.data || []
+    const selectedRoom = roomsList.find((r) => r.id === payload.roomId)
+    
     const created = {
       id: nextId,
       nama: payload.nama,
       noHp: payload.noHp,
-      kamarId: payload.kamarId || payload.kamarNomor,
-      kamarNomor: payload.kamarNomor,
-      lantai: Number(payload.lantai) || 1,
-      kamarTipe: payload.kamarTipe || 'Tunggal AC',
+      email: payload.email,
+      roomId: payload.roomId,
+      kamarId: payload.roomId,
+      kamarNomor: selectedRoom?.nomor || '',
+      lantai: selectedRoom?.lantai || 1,
+      kamarTipe: selectedRoom?.tipe || 'Tunggal AC',
       tanggalMasuk: payload.tanggalMasuk || '2026-11-05',
       tanggalKeluar: null,
-      jatuhTempo: Number(payload.jatuhTempo) || 5,
+      jatuhTempo: Number(payload.jatuhTempo ?? payload.tanggalJatuhTempo) || 5,
       deposit: Number(payload.deposit) || 0,
-      status: 'aktif',
-      tagihanTerbaru: payload.tagihanTerbaru || {
+      hargaSewa: Number(payload.hargaSewa) || 0,
+      status: payload.status || 'aktif',
+      catatan: payload.catatan,
+      tagihanTerbaru: {
         periode: 'November 2026',
         status: 'belum_bayar',
+        nominal: Number(payload.hargaSewa) || 0,
       },
     }
     tenantsStore = [...tenantsStore, created]
@@ -348,7 +360,33 @@ export async function updateTenant(id, payload) {
     if (idx === -1) {
       throw new Error('Penghuni tidak ditemukan.')
     }
-    const updated = { ...tenantsStore[idx], ...payload }
+    
+    // Find selected room for details if roomId changed
+    let roomDetails = {}
+    if (payload.roomId && payload.roomId !== tenantsStore[idx].roomId) {
+      const { getRooms } = await import('./rooms')
+      const roomsRes = await getRooms()
+      const roomsList = Array.isArray(roomsRes) ? roomsRes : roomsRes?.data || []
+      const selectedRoom = roomsList.find((r) => r.id === payload.roomId)
+      if (selectedRoom) {
+        roomDetails = {
+          roomId: selectedRoom.id,
+          kamarId: selectedRoom.id,
+          kamarNomor: selectedRoom.nomor,
+          lantai: selectedRoom.lantai,
+          kamarTipe: selectedRoom.tipe,
+        }
+      }
+    }
+    
+    const updated = { 
+      ...tenantsStore[idx], 
+      ...payload,
+      ...roomDetails,
+      jatuhTempo: Number(payload.jatuhTempo ?? payload.tanggalJatuhTempo) || tenantsStore[idx].jatuhTempo,
+      hargaSewa: Number(payload.hargaSewa) || tenantsStore[idx].hargaSewa,
+      deposit: Number(payload.deposit) || tenantsStore[idx].deposit,
+    }
     tenantsStore = tenantsStore.map((t) => (t.id === id ? updated : t))
     return {
       success: true,

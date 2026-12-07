@@ -89,20 +89,27 @@ export default function Rooms() {
     navigate(`/kamar/${room.id}/ubah`)
   }
 
-  const handleDetailRoom = () => {
-    // TODO: hubungkan aksi Detail kamar ke modal/halaman detail unit
+  const handleDetailRoom = (room) => {
+    navigate(`/kamar/${room.id}/ubah`)
   }
 
-  const handleAddTenant = () => {
-    // TODO: hubungkan aksi Masukkan Penghuni ke form tambah penghuni
+  const handleAddTenant = (room) => {
+    navigate('/penghuni', { state: { kamarId: room.id, kamarNomor: room.nomor } })
   }
 
-  const handleCollectRent = () => {
-    // TODO: hubungkan aksi Tagih Sewa ke pengingat atau catat pembayaran
+  const handleCollectRent = (room) => {
+    navigate('/tagihan', { state: { kamarNomor: room.nomor } })
   }
 
   const handleExport = () => {
-    // TODO: hubungkan aksi Ekspor Data Unit
+    const rows = [['Nomor','Lantai','Tipe','Harga','Status'], ...rooms.map((room) => [room.nomor, room.lantai, room.tipe, room.harga, room.status])]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'data-kamar-cekost.csv'
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   const totalCount = rooms.length

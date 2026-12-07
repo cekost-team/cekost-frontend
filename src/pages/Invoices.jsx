@@ -10,6 +10,7 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Clock,
   Download,
   Eye,
   MessageSquareDot,
@@ -30,6 +31,7 @@ import SummaryCard from '../components/SummaryCard'
 import { useAuth } from '../context/AuthContext'
 import { formatMonthYear, formatRupiah } from '../utils/format'
 import TenantInvoices from './tenant/TenantInvoices'
+import { generateReminderMessage, generateBroadcastMessage, ReminderPreviewModal } from '../utils/reminderMessages'
 
 function getCurrentPeriode() {
   const now = new Date()
@@ -69,6 +71,16 @@ export default function Invoices() {
   const [loading, setLoading] = useState(!isTenant)
   const [error, setError] = useState('')
   const [retryTrigger, setRetryTrigger] = useState(0)
+  const [lastUpdated, setLastUpdated] = useState(null)
+
+  // Bank accounts for reminder messages
+  const bankAccounts = [
+    { bankName: 'Bank Central Asia (BCA)', accountNumber: '8271 0492 88', accountHolder: 'Bambang Wijaya' },
+    { bankName: 'Bank Mandiri', accountNumber: '137 000 123 4567', accountHolder: 'Bambang Wijaya' },
+  ]
+
+  // Reminder modal state
+  const [reminderModal, setReminderModal] = useState({ isOpen: false, invoice: null, mode: 'single' })
 
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -89,6 +101,7 @@ export default function Invoices() {
         if (!ignore) {
           setInvoices(list)
           setLoading(false)
+          setLastUpdated(new Date())
         }
       } catch (err) {
         if (!ignore) {
@@ -99,8 +112,13 @@ export default function Invoices() {
     }
 
     loadInvoices()
+    
+    // Poll every 15 seconds for real-time payment updates
+    const pollInterval = setInterval(loadInvoices, 15000)
+    
     return () => {
       ignore = true
+      clearInterval(pollInterval)
     }
   }, [isTenant, periode, retryTrigger])
 
@@ -109,27 +127,57 @@ export default function Invoices() {
   }
 
   const handleExport = () => {
-    // TODO: hubungkan aksi Ekspor Rekap tagihan
+    const rows = [['Penghuni','Kamar','Periode','Jumlah','Terbayar','Sisa','Status'], ...filteredInvoices.map((invoice) => [invoice.tenantNama, invoice.kamarNomor, invoice.periode, invoice.jumlah, invoice.terbayar, invoice.sisa, invoice.status])]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `rekap-tagihan-${periode}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleNewPayment = () => {
-    // TODO: hubungkan aksi Catat Pembayaran Baru / Buat Tagihan
+    const openInvoice = filteredInvoices.find((invoice) => invoice.status !== 'lunas')
+    if (openInvoice) navigate(`/tagihan/${openInvoice.id}/bayar`)
+    else alert('Tidak ada tagihan yang perlu dibayar pada periode ini.')
   }
 
-  const handleSendReminder = () => {
-    // TODO: hubungkan aksi Kirim Pengingat WhatsApp
+  const handleSendReminder = (invoice) => {
+    if (!invoice) return
+    setReminderModal({ isOpen: true, invoice, mode: 'single' })
   }
 
-  const handlePreviewMessage = () => {
-    // TODO: hubungkan aksi Pratinjau Pesan pengingat massal
+  const handleBroadcastReminder = () => {
+    const unpaidInvoices = filteredInvoices.filter((invoice) => invoice.status !== 'lunas')
+    if (unpaidInvoices.length === 0) {
+      alert('Semua tagihan sudah lunas!')
+      return
+    }
+    setReminderModal({ isOpen: true, invoices: unpaidInvoices, mode: 'broadcast' })
   }
 
-  const handleReceipt = () => {
-    // TODO: hubungkan aksi lihat Kwitansi
+  const handleReminderSend = (message) => {
+    if (reminderModal.mode === 'broadcast') {
+      // For broadcast, just copy to clipboard and let user paste to multiple contacts
+      navigator.clipboard.writeText(message)
+      alert('Pesan broadcast disalin ke clipboard. Paste ke grup/broadcast list WhatsApp.')
+    } else {
+      const phone = reminderModal.invoice?.noHp || reminderModal.invoice?.tenantPhone
+      const encodedMessage = encodeURIComponent(message)
+      window.open(phone ? `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodedMessage}` : `https://wa.me/?text=${encodedMessage}`, '_blank')
+    }
+    setReminderModal({ isOpen: false, invoice: null, mode: 'single' })
   }
 
-  const handleDetailInvoice = () => {
-    // TODO: hubungkan aksi Detail Invoice
+  const handleReceipt = (invoice) => {
+    if (!invoice) return
+    alert(`Kwitansi ${invoice.id}\n${invoice.tenantNama} - Kamar ${invoice.kamarNomor}\nJumlah: ${formatRupiah(invoice.terbayar)}\nStatus: ${invoice.status}`)
+  }
+
+  const handleDetailInvoice = (invoice) => {
+    if (!invoice) return
+    alert(`Tagihan ${invoice.id}\nPenghuni: ${invoice.tenantNama}\nKamar: ${invoice.kamarNomor}\nPeriode: ${invoice.periode}\nNominal: ${formatRupiah(invoice.jumlah)}\nSisa: ${formatRupiah(invoice.sisa)}\nStatus: ${invoice.status}`)
   }
 
   const filteredInvoices = useMemo(() => {
@@ -226,6 +274,13 @@ export default function Invoices() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0 flex-wrap">
+          <RealTimeClock size="sm" showSeconds={true} />
+          {lastUpdated && (
+            <span className="flex items-center gap-1 text-xs text-muted px-2 py-1 bg-surface rounded-lg border border-line">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              Update: {lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
+            </span>
+          )}
           <Button
             type="button"
             variant="secondary"
@@ -644,23 +699,34 @@ export default function Invoices() {
           <Button
             type="button"
             variant="secondary"
-            onClick={handlePreviewMessage}
+            onClick={() => setReminderModal({ isOpen: true, invoices: filteredInvoices.filter(inv => inv.status !== 'lunas'), mode: 'broadcast' })}
             icon={<Eye className="w-[18px] h-[18px] text-muted" aria-hidden="true" />}
             className="w-full sm:w-auto bg-surface border-0 hover:bg-surface-container-high text-ink shadow-xs rounded-xl"
           >
-            Pratinjau Pesan
+            Pratinjau Broadcast
           </Button>
           <Button
             type="button"
             variant="primary"
-            onClick={handleSendReminder}
+            onClick={handleBroadcastReminder}
             icon={<Send className="w-5 h-5" aria-hidden="true" />}
             className="w-full sm:w-auto bg-secondary hover:opacity-90 text-on-primary shadow-sm rounded-xl"
           >
-            Kirim ke {unpaidTotalCount} Penunggak Sekaligus
+            Broadcast ke {unpaidTotalCount} Penunggak
           </Button>
         </div>
       </Card>
     </div>
+
+    {/* Reminder Preview Modal */}
+    <ReminderPreviewModal
+      isOpen={reminderModal.isOpen}
+      onClose={() => setReminderModal({ isOpen: false, invoice: null, mode: 'single' })}
+      invoice={reminderModal.invoice}
+      invoices={reminderModal.invoices}
+      mode={reminderModal.mode}
+      bankAccounts={bankAccounts}
+      onSend={handleReminderSend}
+    />
   )
 }

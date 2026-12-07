@@ -8,6 +8,7 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Download,
   Droplets,
   FileBarChart,
@@ -34,7 +35,8 @@ import {
   getOccupancy,
   getReportSummary,
 } from '../api/reports';
-import { formatDate, formatMonthYear, formatRupiah } from '../utils/format';
+import { formatDate, formatMonthYear, formatRupiah } from '../utils/format'
+import RealTimeClock from '../components/RealTimeClock';
 
 const CATEGORY_ICON_MAP = {
   Listrik: { Icon: Zap, boxClass: 'bg-status-partial-bg text-status-partial' },
@@ -125,6 +127,7 @@ export default function Reports() {
   const [monthlySeries, setMonthlySeries] = useState([]);
   const [occupancy, setOccupancy] = useState(null);
   const [expenses, setExpenses] = useState(null);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const periodKey = useMemo(() => {
     if (viewMode === 'year') return String(selectedYear);
@@ -197,6 +200,7 @@ export default function Reports() {
       );
     } finally {
       setLoading(false);
+      setLastUpdated(new Date());
     }
   }, [
     periodKey,
@@ -209,6 +213,9 @@ export default function Reports() {
 
   useEffect(() => {
     loadReports();
+    // Poll every 30 seconds for real-time updates
+    const pollInterval = setInterval(loadReports, 30000);
+    return () => clearInterval(pollInterval);
   }, [loadReports]);
 
   function handlePrevPeriod() {
@@ -259,15 +266,33 @@ export default function Reports() {
   }
 
   function handleExportReport() {
-    // TODO: implementasi ekspor laporan PDF/Excel
+    const rows = [['Laporan','Nilai'], ['Periode', periodKey], ['Pemasukan', summary?.totalPemasukan || 0], ['Pengeluaran', summary?.totalPengeluaran || 0], ['Laba Bersih', summary?.netProfit || 0], ['Okupansi (%)', summary?.occupancyPct || 0]]
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `laporan-cekost-${periodKey}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   function handleDownloadCsv() {
-    // TODO: implementasi unduh rekap semester dalam format CSV
+    handleExportReport()
   }
 
-  function handleOpenExpenseModal() {
-    // TODO: implementasi modal catat pengeluaran operasional
+  async function handleOpenExpenseModal() {
+    const kategori = window.prompt('Kategori pengeluaran (Listrik/Air/Perbaikan/Kebersihan/Lainnya)', 'Lainnya')
+    if (!kategori) return
+    const nominal = Number(window.prompt('Nominal pengeluaran', '0'))
+    if (!nominal || nominal <= 0) return
+    const keterangan = window.prompt('Keterangan pengeluaran', '') || ''
+    try {
+      const { createExpense } = await import('../api/reports')
+      await createExpense({ kategori, nominal, tanggal: `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-01`, keterangan })
+      await loadReports()
+    } catch (error) {
+      alert(error?.message || 'Gagal mencatat pengeluaran')
+    }
   }
 
   const presetValue = useMemo(() => {
@@ -292,7 +317,9 @@ export default function Reports() {
     !error &&
     summary &&
     summary.totalPemasukan === 0 &&
-    summary.totalPengeluaran === 0;
+    summary.totalPengeluaran === 0 &&
+    monthlySeries.length === 0 &&
+    (!occupancy || occupancy.totalRooms === 0);
 
   const collectibility = summary?.collectibility || {
     totalCount: 0,
@@ -346,6 +373,13 @@ export default function Reports() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <RealTimeClock size="sm" showSeconds={true} />
+          {lastUpdated && (
+            <span className="flex items-center gap-1 text-xs text-muted px-2 py-1 bg-surface rounded-lg border border-line">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              Update: {lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
+            </span>
+          )}
           {/* Navigator Bulan/Tahun */}
           <div className="inline-flex items-center rounded-control bg-surface border border-line p-1 shadow-xs">
             <button
@@ -424,33 +458,33 @@ export default function Reports() {
         </Card>
       )}
 
-      {/* State Kosong */}
+      {/* State Kosong - hanya tampil jika benar-benar tidak ada data sama sekali */}
       {isPeriodEmpty && (
         <Card className="py-12 text-center">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
             <FileBarChart className="h-6 w-6" aria-hidden="true" />
           </div>
           <h2 className="mt-3 text-base font-bold text-ink">
-            Belum ada data pada periode ini
+            Belum ada data sama sekali
           </h2>
           <p className="mt-1 text-sm text-muted max-w-md mx-auto">
-            Belum ditemukan transaksi pemasukan pembayaran sewa maupun
-            pengeluaran operasional untuk {periodLabel}.
+            Belum ditemukan kamar, penghuni, maupun transaksi. Silakan tambahkan
+            kamar dan penghuni terlebih dahulu.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-            <Button variant="secondary" onClick={handleResetToCurrentMonth}>
-              Kembali ke Bulan Ini
+            <Button variant="secondary" onClick={() => navigate('/kamar')}>
+              Kelola Kamar
             </Button>
-            <Button variant="primary" onClick={handleOpenExpenseModal}>
+            <Button variant="primary" onClick={() => navigate('/penghuni/baru')}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Catat Pengeluaran</span>
+              <span>Tambah Penghuni</span>
             </Button>
           </div>
         </Card>
       )}
 
-      {/* Konten Utama Laporan */}
-      {!loading && !error && summary && !isPeriodEmpty && (
+      {/* Konten Utama Laporan - selalu tampil jika ada summary (meski 0) */}
+      {!loading && !error && summary && (
         <>
           {/* Baris 1: 4 Kartu Metrik Ringkasan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">

@@ -20,6 +20,7 @@ let roomsStore = [
     penghuni: 'Andi Saputra',
     paymentStatus: 'lunas',
     dueDate: '2026-12-01',
+    photos: [],
   },
   {
     id: '02',
@@ -34,6 +35,7 @@ let roomsStore = [
     paymentStatus: 'sebagian',
     dueDate: '2026-11-03',
     remainingAmount: 500000,
+    photos: [],
   },
   {
     id: '03',
@@ -47,6 +49,7 @@ let roomsStore = [
     penghuni: 'Reza F.',
     paymentStatus: 'lunas',
     dueDate: '2026-12-15',
+    photos: [],
   },
   {
     id: '04',
@@ -61,6 +64,7 @@ let roomsStore = [
     paymentStatus: 'telat',
     daysLate: 4,
     dueDate: '2026-11-01',
+    photos: [],
   },
   {
     id: '05',
@@ -74,6 +78,7 @@ let roomsStore = [
     penghuni: 'Budi Santoso',
     paymentStatus: 'lunas',
     dueDate: '2026-12-10',
+    photos: [],
   },
   {
     id: '06',
@@ -87,6 +92,7 @@ let roomsStore = [
     penghuni: null,
     paymentStatus: null,
     dueDate: null,
+    photos: [],
   },
   {
     id: '07',
@@ -100,6 +106,7 @@ let roomsStore = [
     penghuni: 'Nadia Putri',
     paymentStatus: 'lunas',
     dueDate: '2026-12-05',
+    photos: [],
   },
   {
     id: '08',
@@ -113,6 +120,7 @@ let roomsStore = [
     penghuni: 'Siti Rahmawati',
     paymentStatus: 'lunas',
     dueDate: '2026-12-01',
+    photos: [],
   },
   {
     id: '09',
@@ -126,6 +134,7 @@ let roomsStore = [
     penghuni: 'Farhan H.',
     paymentStatus: 'lunas',
     dueDate: '2026-11-20',
+    photos: [],
   },
   {
     id: '10',
@@ -139,6 +148,7 @@ let roomsStore = [
     penghuni: 'Agus T.',
     paymentStatus: 'lunas',
     dueDate: '2026-12-17',
+    photos: [],
   },
   {
     id: '11',
@@ -152,6 +162,7 @@ let roomsStore = [
     penghuni: null,
     paymentStatus: null,
     dueDate: null,
+    photos: [],
   },
   {
     id: '12',
@@ -165,6 +176,7 @@ let roomsStore = [
     penghuni: 'Dewi A.',
     paymentStatus: 'lunas',
     dueDate: '2026-12-18',
+    photos: [],
   },
 ]
 
@@ -228,6 +240,7 @@ export async function createRoom(payload) {
       penghuni: payload.penghuni || null,
       paymentStatus: payload.paymentStatus || null,
       dueDate: payload.dueDate || null,
+      photos: payload.photos || [],
     }
     roomsStore = [...roomsStore, newRoom]
     return {

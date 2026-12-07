@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BadgeCheck,
   Bed,
+  Clock,
   DoorOpen,
   MessageSquare,
   PlusCircle,
@@ -25,6 +26,8 @@ import UrgentInvoiceRow from '../components/UrgentInvoiceRow'
 import { useAuth } from '../context/AuthContext'
 import { formatRupiah } from '../utils/format'
 import TenantHome from './tenant/TenantHome'
+import RealTimeClock from '../components/RealTimeClock'
+import { generateReminderMessage, ReminderPreviewModal } from '../utils/reminderMessages'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -35,6 +38,16 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(isOwner)
   const [error, setError] = useState('')
   const [retryTrigger, setRetryTrigger] = useState(0)
+  const [lastUpdated, setLastUpdated] = useState(null)
+  
+  // Bank accounts for reminder messages
+  const bankAccounts = [
+    { bankName: 'Bank Central Asia (BCA)', accountNumber: '8271 0492 88', accountHolder: 'Bambang Wijaya' },
+    { bankName: 'Bank Mandiri', accountNumber: '137 000 123 4567', accountHolder: 'Bambang Wijaya' },
+  ]
+  
+  // Reminder modal state
+  const [reminderModal, setReminderModal] = useState({ isOpen: false, invoice: null })
 
   const handleRetry = () => {
     setLoading(true)
@@ -53,6 +66,7 @@ export default function Dashboard() {
         if (!ignore) {
           setData(res)
           setLoading(false)
+          setLastUpdated(new Date())
         }
       } catch (err) {
         if (!ignore) {
@@ -63,13 +77,26 @@ export default function Dashboard() {
     }
 
     fetchData()
+    
+    // Poll every 30 seconds for real-time updates
+    const pollInterval = setInterval(fetchData, 30000)
+    
     return () => {
       ignore = true
+      clearInterval(pollInterval)
     }
   }, [isOwner, retryTrigger])
 
-  const handleSendReminder = () => {
-    // TODO: hubungkan tombol Kirim Pengingat ke alur pengingat WhatsApp
+  const handleSendReminder = (invoice) => {
+    if (!invoice) return
+    setReminderModal({ isOpen: true, invoice })
+  }
+
+  const handleReminderSend = (message) => {
+    const phone = reminderModal.invoice?.noHp || reminderModal.invoice?.tenantPhone
+    const encodedMessage = encodeURIComponent(message)
+    window.open(phone ? `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodedMessage}` : `https://wa.me/?text=${encodedMessage}`, '_blank')
+    setReminderModal({ isOpen: false, invoice: null })
   }
 
   // Konten khusus peran penghuni
@@ -201,10 +228,13 @@ export default function Dashboard() {
               Selamat pagi, {ownerName} 👋
             </h1>
             <StatusBadge status="aktif" />
+            <RealTimeClock size="sm" showSeconds={true} />
           </div>
           <p className="text-sm leading-[22px] text-muted">
             Periode Berjalan:{' '}
-            <span className="text-ink font-semibold">November 2026</span> • Kos
+            <span className="text-ink font-semibold">
+              {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
+            </span> • Kos
             Melati Asri ({totalRooms} Kamar Terdaftar)
           </p>
         </div>
@@ -242,6 +272,12 @@ export default function Dashboard() {
           >
             Catat Pembayaran
           </Button>
+          {lastUpdated && (
+            <span className="flex items-center gap-1 text-xs text-muted ml-2 px-2 py-1 bg-surface rounded-lg border border-line">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              Update: {lastUpdated.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
+            </span>
+          )}
         </div>
       </div>
 
@@ -402,16 +438,23 @@ export default function Dashboard() {
                 className="w-[22px] h-[22px] text-secondary shrink-0 mt-0.5"
                 aria-hidden="true"
               />
-              <div className="flex flex-col gap-1 min-w-0">
-                <span className="text-sm leading-[22px] font-semibold text-ink">
-                  Format Pesan Pengingat Otomatis
-                </span>
-                <p className="text-[11px] leading-4 font-medium text-muted italic line-clamp-2">
-                  &quot;Halo Mas {firstUrgent.tenantName}, mengingatkan sewa
-                  kamar {firstUrgent.roomNumber} Kos Melati Asri periode
-                  November sebesar {formatRupiah(firstUrgent.amount)} telah
-                  jatuh tempo. Mohon konfirmasi bukti transfer jika sudah
-                  membayar. Terima kasih.&quot;
+              <div className="flex flex-col gap-1 min-w-0 flex-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm leading-[22px] font-semibold text-ink">
+                    Generator Pesan Otomatis
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setReminderModal({ isOpen: true, invoice: firstUrgent })}
+                    className="text-xs"
+                  >
+                    Pratinjau & Kirim
+                  </Button>
+                </div>
+                <p className="text-[11px] leading-4 text-muted">
+                  Klik untuk melihat pratinjau pesan lengkap dengan pilihan tone (Formal/Ramah/Tegas),
+                  rekening bank, dan opsi catatan khusus sebelum kirim via WhatsApp.
                 </p>
               </div>
             </div>
@@ -501,5 +544,14 @@ export default function Dashboard() {
         </div>
       </Card>
     </div>
-  )
+    
+    {/* Reminder Preview Modal */}
+    <ReminderPreviewModal
+      isOpen={reminderModal.isOpen}
+      onClose={() => setReminderModal({ isOpen: false, invoice: null })}
+      invoice={reminderModal.invoice}
+      bankAccounts={bankAccounts}
+      onSend={handleReminderSend}
+    />
+  ) 
 }

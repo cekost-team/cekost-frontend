@@ -531,3 +531,15 @@ export async function getExpenseBreakdown(period) {
     },
   };
 }
+
+export async function createExpense(payload) {
+  if (!USE_DUMMY) {
+    const { data } = await api.post('/reports/expenses', payload);
+    return data;
+  }
+  return {
+    success: true,
+    message: 'Pengeluaran berhasil dicatat',
+    data: payload,
+  };
+}
