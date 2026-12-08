@@ -6,6 +6,8 @@ import {
   IdCard,
   Info,
   KeyRound,
+  Mail,
+  Phone,
   Smartphone,
   Star,
   User,
@@ -27,7 +29,11 @@ export default function Login() {
   // Tab peran hanya visual: tidak memengaruhi payload atau alur autentikasi API
   const [activeRole, setActiveRole] = useState('owner')
   const [email, setEmail] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [isRegistering, setIsRegistering] = useState(false)
   const [rememberMe, setRememberMe] = useState(true)
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
@@ -37,10 +43,24 @@ export default function Login() {
     e.preventDefault()
     setErrorMessage('')
     setInfoNotice('')
+
+    if (isRegistering && password !== confirmPassword) {
+      setErrorMessage('Konfirmasi kata sandi belum sama.')
+      return
+    }
+
     setLoading(true)
 
     try {
-      if (typeof auth?.login === 'function') {
+      if (isRegistering) {
+        await auth.register({
+          nama: fullName.trim(),
+          email: email.trim(),
+          telepon: phone.trim(),
+          password,
+          role: 'owner',
+        })
+      } else if (typeof auth?.login === 'function') {
         await auth.login(email, password)
       } else {
         const result = await apiLogin({ email, password })
@@ -49,7 +69,7 @@ export default function Login() {
         }
       }
 
-      if (rememberMe) {
+      if (!isRegistering && rememberMe) {
         localStorage.setItem('cekost_remember_role', activeRole)
       }
 
@@ -226,15 +246,17 @@ export default function Login() {
                 {/* Greeting & Subtext */}
                 <div className="mb-5">
                   <h1 className="text-[22px] leading-[30px] text-ink font-bold">
-                    Selamat Datang di CeKost
+                    {isRegistering ? 'Buat Akun Pemilik' : 'Selamat Datang di CeKost'}
                   </h1>
                   <p className="text-sm leading-[22px] text-muted mt-1">
-                    Kelola kos lebih tertata, sewa hunian lebih nyaman.
+                    {isRegistering
+                      ? 'Mulai kelola properti kos Anda dengan lebih praktis.'
+                      : 'Kelola kos lebih tertata, sewa hunian lebih nyaman.'}
                   </p>
                 </div>
 
                 {/* Role Switcher Tabs (Visual Only) */}
-                <div
+                {!isRegistering && <div
                   className="bg-surface-container-low p-1.5 rounded-xl mb-5 flex items-center gap-1.5"
                   role="tablist"
                   aria-label="Pilih peran tampilan masuk"
@@ -278,10 +300,10 @@ export default function Login() {
                     <User className="w-[18px] h-[18px]" aria-hidden="true" />
                     <span>Penghuni Kos</span>
                   </button>
-                </div>
+                </div>}
 
                 {/* Context Role Banner */}
-                <div
+                {!isRegistering && <div
                   id="role-context-banner"
                   className={`mb-4 p-3 rounded-lg flex items-center gap-2 text-xs leading-[18px] ${
                     activeRole === 'owner'
@@ -295,7 +317,7 @@ export default function Login() {
                       ? 'Mode Pemilik: Kelola kamar, monitor arus kas, dan kirim tagihan sewa.'
                       : 'Mode Penghuni: Cek tagihan berjalan, rincian kamar, dan unduh kuitansi resmi.'}
                   </span>
-                </div>
+                </div>}
 
                 {/* Form Input Fields */}
                 <form onSubmit={handleSubmit} className="space-y-4">
@@ -317,34 +339,111 @@ export default function Login() {
                     </div>
                   )}
 
-                  <div>
-                    <label
-                      htmlFor="identifier-input"
-                      className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
-                    >
-                      Email atau No. WhatsApp
-                    </label>
-                    <Input
-                      id="identifier-input"
-                      type="text"
-                      placeholder={
-                        activeRole === 'owner'
-                          ? 'nama@email.com atau 08123456789'
-                          : '0812xxxx (No. HP terdaftar pada kos)'
-                      }
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      prefix={
-                        <IdCard
-                          className="w-5 h-5 text-muted"
-                          aria-hidden="true"
+                  {isRegistering && (
+                    <>
+                      <div>
+                        <label
+                          htmlFor="owner-name-input"
+                          className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                        >
+                          Nama Pemilik
+                        </label>
+                        <Input
+                          id="owner-name-input"
+                          type="text"
+                          placeholder="Nama lengkap"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          autoComplete="name"
+                          prefix={<User className="w-5 h-5 text-muted" aria-hidden="true" />}
+                          required
                         />
-                      }
-                      required
-                    />
-                  </div>
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="owner-email-input"
+                          className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                        >
+                          Email
+                        </label>
+                        <Input
+                          id="owner-email-input"
+                          type="email"
+                          placeholder="nama@email.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          autoComplete="email"
+                          prefix={<Mail className="w-5 h-5 text-muted" aria-hidden="true" />}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="owner-phone-input"
+                          className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                        >
+                          Nomor WhatsApp
+                        </label>
+                        <Input
+                          id="owner-phone-input"
+                          type="tel"
+                          placeholder="08xxxxxxxxxx"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          autoComplete="tel"
+                          prefix={<Phone className="w-5 h-5 text-muted" aria-hidden="true" />}
+                          required
+                        />
+                      </div>
+                    </>
+                  )}
 
                   <div>
+                    <label
+                      htmlFor={isRegistering ? 'owner-password-input' : 'identifier-input'}
+                      className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                    >
+                      {isRegistering ? 'Kata Sandi' : 'Email atau No. WhatsApp'}
+                    </label>
+                    {!isRegistering && (
+                      <Input
+                        id="identifier-input"
+                        type="text"
+                        placeholder={
+                          activeRole === 'owner'
+                            ? 'nama@email.com atau 08123456789'
+                            : '0812xxxx (No. HP terdaftar pada kos)'
+                        }
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        autoComplete="username"
+                        prefix={
+                          <IdCard
+                            className="w-5 h-5 text-muted"
+                            aria-hidden="true"
+                          />
+                        }
+                        required
+                      />
+                    )}
+                    {isRegistering && (
+                      <Input
+                        id="owner-password-input"
+                        type="password"
+                        placeholder="Minimal 8 karakter"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete="new-password"
+                        minLength={8}
+                        prefix={<KeyRound className="w-5 h-5 text-muted" aria-hidden="true" />}
+                        required
+                      />
+                    )}
+                  </div>
+
+                  {!isRegistering && <div>
                     <div className="flex items-center justify-between mb-1.5">
                       <label
                         htmlFor="password-input"
@@ -376,12 +475,35 @@ export default function Login() {
                           aria-hidden="true"
                         />
                       }
+                      autoComplete="current-password"
                       required
                     />
-                  </div>
+                  </div>}
+
+                  {isRegistering && (
+                    <div>
+                      <label
+                        htmlFor="owner-confirm-password-input"
+                        className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                      >
+                        Konfirmasi Kata Sandi
+                      </label>
+                      <Input
+                        id="owner-confirm-password-input"
+                        type="password"
+                        placeholder="Ulangi kata sandi"
+                        value={confirmPassword}
+                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        autoComplete="new-password"
+                        minLength={8}
+                        prefix={<KeyRound className="w-5 h-5 text-muted" aria-hidden="true" />}
+                        required
+                      />
+                    </div>
+                  )}
 
                   {/* Remember me & Session info */}
-                  <div className="flex items-center justify-between pt-1">
+                  {!isRegistering && <div className="flex items-center justify-between pt-1">
                     <label className="min-h-[44px] lg:min-h-0 flex items-center gap-2 cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -396,7 +518,7 @@ export default function Login() {
                     <span className="text-[11px] leading-4 font-medium text-disabled">
                       Sesi 30 hari aktif
                     </span>
-                  </div>
+                  </div>}
 
                   {/* Submit Button */}
                   <Button
@@ -408,8 +530,42 @@ export default function Login() {
                     icon={<ArrowRight className="w-[18px] h-[18px]" />}
                     className="shadow-md shadow-primary-600/20"
                   >
-                    Masuk ke Akun
+                    {isRegistering ? 'Daftar Akun Pemilik' : 'Masuk ke Akun'}
                   </Button>
+
+                  {!isRegistering && activeRole === 'owner' && (
+                    <p className="text-center text-sm leading-[22px] text-muted pt-1">
+                      Belum punya akun pemilik?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsRegistering(true)
+                          setErrorMessage('')
+                          setInfoNotice('')
+                        }}
+                        className="font-semibold text-primary-600 hover:text-primary-700 hover:underline cursor-pointer"
+                      >
+                        Daftar di sini
+                      </button>
+                    </p>
+                  )}
+
+                  {isRegistering && (
+                    <p className="text-center text-sm leading-[22px] text-muted pt-1">
+                      Sudah punya akun?{' '}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsRegistering(false)
+                          setErrorMessage('')
+                          setInfoNotice('')
+                        }}
+                        className="font-semibold text-primary-600 hover:text-primary-700 hover:underline cursor-pointer"
+                      >
+                        Masuk ke akun
+                      </button>
+                    </p>
+                  )}
                 </form>
               </div>
 

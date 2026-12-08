@@ -16,6 +16,7 @@ import {
   Images,
   Lightbulb,
   Monitor,
+  Plus,
   Save,
   ShowerHead,
   SlidersHorizontal,
@@ -27,7 +28,6 @@ import {
   Wifi,
   Zap,
   Armchair,
-  X,
   Star,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -112,6 +112,8 @@ export default function RoomForm() {
   const [depositNum, setDepositNum] = useState(0)
   const [utilitas, setUtilitas] = useState('token')
   const [fasilitas, setFasilitas] = useState([])
+  const [manualFacility, setManualFacility] = useState('')
+  const [manualFacilityError, setManualFacilityError] = useState('')
   const [status, setStatus] = useState('tersedia')
   const [initialStatus, setInitialStatus] = useState('tersedia')
   const [penghuni, setPenghuni] = useState(null)
@@ -269,6 +271,42 @@ export default function RoomForm() {
     setFasilitas((prev) =>
       prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
     )
+  }
+
+  const addManualFacility = () => {
+    const value = manualFacility.trim().replace(/\s+/g, ' ')
+    if (!value) {
+      setManualFacilityError('Masukkan nama fasilitas.')
+      return
+    }
+
+    const matchedOption = FACILITY_OPTIONS.find(({ val, label }) =>
+      [val, label].some((option) => option.toLowerCase() === value.toLowerCase())
+    )
+    const facility = matchedOption?.val || value
+
+    if (
+      fasilitas.some(
+        (item) =>
+          typeof item === 'string' &&
+          item.toLowerCase() === facility.toLowerCase()
+      )
+    ) {
+      setManualFacilityError('Fasilitas ini sudah ditambahkan.')
+      return
+    }
+
+    setFasilitas((prev) =>
+      prev.some(
+        (item) =>
+          typeof item === 'string' &&
+          item.toLowerCase() === facility.toLowerCase()
+      )
+        ? prev
+        : [...prev, facility]
+    )
+    setManualFacility('')
+    setManualFacilityError('')
   }
 
   const handleFileSelect = (e) => {
@@ -837,9 +875,67 @@ export default function RoomForm() {
                   className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-xl px-3 text-sm"
                 />
               ))}
+              {fasilitas
+                .filter(
+                  (item) =>
+                    typeof item === 'string' &&
+                    item.trim() &&
+                    !FACILITY_OPTIONS.some((option) => option.val === item)
+                )
+                .map((item) => (
+                  <FilterChip
+                    key={`custom-${item}`}
+                    label={item}
+                      icon={<Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />}
+                    active
+                    onClick={() => toggleFacility(item)}
+                    aria-label={`Hapus fasilitas ${item}`}
+                    className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-xl px-3 text-sm"
+                  />
+                ))}
+            </div>
+            <div
+              className="flex flex-col sm:flex-row sm:items-end gap-2"
+            >
+              <div className="w-full sm:max-w-sm">
+                <label
+                  htmlFor="manual-facility-input"
+                  className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                >
+                  Fasilitas lainnya
+                </label>
+                <Input
+                  id="manual-facility-input"
+                  type="text"
+                  value={manualFacility}
+                  onChange={(event) => {
+                    setManualFacility(event.target.value)
+                    setManualFacilityError('')
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      addManualFacility()
+                    }
+                  }}
+                  placeholder="Contoh: Dispenser air minum"
+                  error={manualFacilityError}
+                  maxLength={60}
+                  prefix={<Plus className="w-5 h-5 text-muted" aria-hidden="true" />}
+                />
+              </div>
+              <Button
+                type="button"
+                onClick={addManualFacility}
+                variant="secondary"
+                icon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                className="shrink-0"
+              >
+                Tambah fasilitas
+              </Button>
             </div>
             <p className="text-[11px] leading-4 text-muted italic">
-              Klik chip untuk memilih atau membatalkan pilihan fasilitas.
+              Pilih fasilitas yang tersedia atau tambahkan fasilitas lain secara manual.
             </p>
           </Card>
 

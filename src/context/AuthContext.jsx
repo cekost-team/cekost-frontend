@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { login as loginApi, getMe } from "../api/auth";
+import { login as loginApi, register as registerApi, getMe } from "../api/auth";
 import { getToken, setToken, clearToken } from "../api/axios";
 
 const AuthContext = createContext(null);
@@ -40,13 +40,20 @@ export function AuthProvider({ children }) {
     return loggedInUser;
   }, []);
 
+  const register = useCallback(async (payload) => {
+    const { token, user: registeredUser } = await registerApi(payload);
+    setToken(token);
+    setUser(registeredUser);
+    return registeredUser;
+  }, []);
+
   const logout = useCallback(() => {
     clearToken();
     setUser(null);
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

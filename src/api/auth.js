@@ -40,7 +40,13 @@ export async function login({ email, password }) {
 export async function register(payload) {
   if (USE_DUMMY) {
     await wait(500);
-    return { id: "u-baru", ...payload, role: "owner" };
+    const user = {
+      id: "u-baru",
+      name: payload.nama,
+      email: payload.email,
+      role: "owner",
+    };
+    return { token: "dummy-token-owner", user };
   }
 
   const res = await api.post("/auth/register", payload);
