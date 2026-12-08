@@ -1,8 +1,8 @@
-import { MessageSquare, Copy, Eye, X, Send, AlertTriangle, Calendar, Banknote, CreditCard, Smartphone, Info } from 'lucide-react'
+import { MessageSquare, Copy, Eye, X, Send, AlertTriangle, Calendar, Banknote, CreditCard, Smartphone, Info } from 'lucide-react';
 import { useState } from 'react'
 import { formatRupiah, formatDate } from '../utils/format'
-import Button from './Button'
-import Card from './Card'
+import Button from '../components/Button'
+import Card from '../components/Card'
 
 /**
  * Automated reminder message generator
@@ -146,11 +146,11 @@ export default function ReminderPreviewModal({
   const [customMessage, setCustomMessage] = useState('')
   const [copied, setCopied] = useState(false)
 
+  if (!isOpen) return null
+
   const message = mode === 'broadcast'
     ? generateBroadcastMessage(invoices, { bankAccounts })
     : generateReminderMessage(invoice, { tone, bankAccounts, customMessage })
-
-  if (!isOpen) return null
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(message)

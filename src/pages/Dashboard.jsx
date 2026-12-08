@@ -27,7 +27,7 @@ import { useAuth } from '../context/AuthContext'
 import { formatRupiah } from '../utils/format'
 import TenantHome from './tenant/TenantHome'
 import RealTimeClock from '../components/RealTimeClock'
-import { generateReminderMessage, ReminderPreviewModal } from '../utils/reminderMessages'
+import ReminderPreviewModal from '../utils/reminderMessages'
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -219,6 +219,7 @@ export default function Dashboard() {
   const firstUrgent = urgentInvoices[0]
 
   return (
+    <>
     <div className="flex flex-col w-full gap-6">
       {/* Top Greeting & Action Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -553,5 +554,6 @@ export default function Dashboard() {
       bankAccounts={bankAccounts}
       onSend={handleReminderSend}
     />
+    </>
   ) 
 }

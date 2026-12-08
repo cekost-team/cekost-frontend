@@ -28,10 +28,11 @@ import FilterChip from '../components/FilterChip'
 import InvoiceTable from '../components/InvoiceTable'
 import SearchBar from '../components/SearchBar'
 import SummaryCard from '../components/SummaryCard'
+import RealTimeClock from '../components/RealTimeClock'
 import { useAuth } from '../context/AuthContext'
 import { formatMonthYear, formatRupiah } from '../utils/format'
 import TenantInvoices from './tenant/TenantInvoices'
-import { generateReminderMessage, generateBroadcastMessage, ReminderPreviewModal } from '../utils/reminderMessages'
+import ReminderPreviewModal from '../utils/reminderMessages'
 
 function getCurrentPeriode() {
   const now = new Date()
@@ -251,6 +252,7 @@ export default function Invoices() {
     dueSoonInvoices.map((i) => i.kamarNomor).join(' & ') || '-'
 
   return (
+    <>
     <div className="flex flex-col w-full gap-6">
       {/* Section 1: Header & Primary Actions */}
       <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -728,5 +730,6 @@ export default function Invoices() {
       bankAccounts={bankAccounts}
       onSend={handleReminderSend}
     />
+    </>
   )
 }
