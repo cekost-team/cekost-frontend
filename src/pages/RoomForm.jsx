@@ -28,6 +28,7 @@ import {
   Wifi,
   Zap,
   Armchair,
+  X,
   Star,
 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -43,17 +44,58 @@ import Textarea from '../components/Textarea'
 import { formatRupiah } from '../utils/format'
 
 const FACILITY_OPTIONS = [
-  { val: 'AC', label: 'AC Dingin', icon: Fan },
-  { val: 'KM Dalam', label: 'Kamar Mandi Dalam', icon: ShowerHead },
-  { val: 'Kasur Springbed', label: 'Kasur Springbed (Queen)', icon: BedDouble },
-  { val: 'Lemari Pakaian', label: 'Lemari Pakaian 2 Pintu', icon: DoorOpen },
-  { val: 'Meja Kerja', label: 'Meja Kerja / Belajar', icon: Armchair },
-  { val: 'Wi-Fi 50+ Mbps', label: 'Wi-Fi Fiber 50+ Mbps', icon: Wifi },
-  { val: 'Water Heater', label: 'Water Heater', icon: Thermometer },
-  { val: 'Balkon Luar', label: 'Balkon / Jendela Luar', icon: Sparkles },
-  { val: 'Kipas Angin', label: 'Kipas Plafon Ekstra', icon: Fan },
-  { val: 'Smart TV', label: 'Smart TV 32 Inch', icon: Monitor },
+  { val: 'AC', label: 'AC Dingin', icon: Fan, defaultPrice: 150000 },
+  { val: 'KM Dalam', label: 'Kamar Mandi Dalam', icon: ShowerHead, defaultPrice: 100000 },
+  { val: 'Kasur Springbed', label: 'Kasur Springbed (Queen)', icon: BedDouble, defaultPrice: 50000 },
+  { val: 'Lemari Pakaian', label: 'Lemari Pakaian 2 Pintu', icon: DoorOpen, defaultPrice: 0 },
+  { val: 'Meja Kerja', label: 'Meja Kerja / Belajar', icon: Armchair, defaultPrice: 0 },
+  { val: 'Wi-Fi 50+ Mbps', label: 'Wi-Fi Fiber 50+ Mbps', icon: Wifi, defaultPrice: 50000 },
+  { val: 'Water Heater', label: 'Water Heater', icon: Thermometer, defaultPrice: 75000 },
+  { val: 'Balkon Luar', label: 'Balkon / Jendela Luar', icon: Sparkles, defaultPrice: 0 },
+  { val: 'Kipas Angin', label: 'Kipas Plafon Ekstra', icon: Fan, defaultPrice: 25000 },
+  { val: 'Smart TV', label: 'Smart TV 32 Inch', icon: Monitor, defaultPrice: 75000 },
 ]
+
+function normalizeFacility(facility) {
+  const name = typeof facility === 'string' ? facility : facility?.name
+  if (typeof name !== 'string' || !name.trim()) return null
+
+  const parsedPrice = Number(typeof facility === 'string' ? 0 : facility.extraPrice)
+  return {
+    name: name.trim(),
+    extraPrice: Number.isFinite(parsedPrice) ? Math.max(0, parsedPrice) : 0,
+    isCustom: typeof facility === 'string' ? false : Boolean(facility.isCustom),
+  }
+}
+
+function normalizeFacilities(facilities) {
+  return Array.isArray(facilities)
+    ? facilities.map(normalizeFacility).filter(Boolean)
+    : []
+}
+
+function facilityMatchesOption(facility, option) {
+  const name = facility.name.trim().toLowerCase()
+  return name === option.val.toLowerCase() || name === option.label.toLowerCase()
+}
+
+function isCustomFacility(facility) {
+  return (
+    facility.isCustom ||
+    !FACILITY_OPTIONS.some((option) => facilityMatchesOption(facility, option))
+  )
+}
+
+function formatFacilityPrice(price) {
+  const amount = Math.max(0, Number(price) || 0)
+  if (!amount) return 'Gratis'
+  const thousands = new Intl.NumberFormat('id-ID', {
+    maximumFractionDigits: 1,
+  }).format(amount / 1000)
+  return `+Rp ${thousands}rb`
+}
+
+const getUtilityFlatFee = (utilityType) => utilityType === 'iuran' ? 75000 : 0
 
 function formatThousands(plainDigits) {
   if (!plainDigits) return ''
@@ -94,6 +136,7 @@ export default function RoomForm() {
   const navigate = useNavigate()
   const { id } = useParams()
   const isEdit = Boolean(id)
+  const draftStorageKey = `cekost_room_draft_${isEdit ? id : 'new'}`
 
   const nomorRef = useRef(null)
   const tipeRef = useRef(null)
@@ -113,6 +156,7 @@ export default function RoomForm() {
   const [utilitas, setUtilitas] = useState('token')
   const [fasilitas, setFasilitas] = useState([])
   const [manualFacility, setManualFacility] = useState('')
+  const [manualFacilityPrice, setManualFacilityPrice] = useState('')
   const [manualFacilityError, setManualFacilityError] = useState('')
   const [status, setStatus] = useState('tersedia')
   const [initialStatus, setInitialStatus] = useState('tersedia')
@@ -126,6 +170,7 @@ export default function RoomForm() {
   const fileInputRef = useRef(null)
 
   const [initialSnapshot, setInitialSnapshot] = useState('')
+  const [draftReady, setDraftReady] = useState(false)
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -155,12 +200,11 @@ export default function RoomForm() {
             const loadedUkuran = roomData.ukuran || ''
             const loadedLantai = Number(roomData.lantai) || 1
             const loadedTipe = roomData.tipe || ''
-            const loadedHarga = Number(roomData.harga) || 0
+            const loadedHarga =
+              Number(roomData.hargaDasar ?? roomData.harga) || 0
             const loadedDeposit = Number(roomData.deposit) || 0
             const loadedUtilitas = roomData.utilitas || 'token'
-            const loadedFasilitas = Array.isArray(roomData.fasilitas)
-              ? roomData.fasilitas
-              : []
+            const loadedFasilitas = normalizeFacilities(roomData.fasilitas)
             const loadedStatus = roomData.status || 'tersedia'
             const loadedCatatan = roomData.catatan || ''
 
@@ -224,7 +268,53 @@ export default function RoomForm() {
       } catch {
         if (!ignore && isEdit) setNotFound(true)
       } finally {
-        if (!ignore) setLoadingInitial(false)
+        if (!ignore) {
+          try {
+            const savedDraft = localStorage.getItem(draftStorageKey)
+            if (savedDraft) {
+              const draft = JSON.parse(savedDraft)
+              if (!draft || typeof draft !== 'object') {
+                setDraftNotice('Draf sebelumnya tidak dapat dibaca.')
+              } else {
+                setNomor(typeof draft.nomor === 'string' ? draft.nomor : '')
+                setUkuran(typeof draft.ukuran === 'string' ? draft.ukuran : '')
+                setLantai(Number(draft.lantai) || 1)
+                setTipe(typeof draft.tipe === 'string' ? draft.tipe : '')
+                setHargaNum(Number(draft.hargaNum) || 0)
+                setDepositNum(Number(draft.depositNum) || 0)
+                setUtilitas(
+                  ['token', 'include', 'iuran'].includes(draft.utilitas)
+                    ? draft.utilitas
+                    : 'token'
+                )
+                setFasilitas(normalizeFacilities(draft.fasilitas))
+                setStatus(
+                  ['tersedia', 'terisi', 'perbaikan'].includes(draft.status)
+                    ? draft.status
+                    : 'tersedia'
+                )
+                setCatatan(typeof draft.catatan === 'string' ? draft.catatan : '')
+                if (Array.isArray(draft.photos)) {
+                  setPhotos(
+                    draft.photos
+                      .filter((src) => typeof src === 'string')
+                      .map((src, index) => ({
+                        id: `p-draft-${index}`,
+                        src,
+                        alt: `Foto Kamar ${index + 1}`,
+                        cover: index === 0,
+                      }))
+                  )
+                }
+                setDraftNotice('Draf terakhir berhasil dipulihkan.')
+              }
+            }
+          } catch {
+            setDraftNotice('Draf sebelumnya tidak dapat dibaca.')
+          }
+          setDraftReady(true)
+          setLoadingInitial(false)
+        }
       }
     }
 
@@ -232,7 +322,7 @@ export default function RoomForm() {
     return () => {
       ignore = true
     }
-  }, [id, isEdit])
+  }, [draftStorageKey, id, isEdit])
 
   const currentSnapshot = useMemo(
     () =>
@@ -264,12 +354,55 @@ export default function RoomForm() {
     ]
   )
 
+  useEffect(() => {
+    if (loadingInitial || !draftReady || !initialSnapshot) return undefined
+
+    const timeout = setTimeout(() => {
+      try {
+        localStorage.setItem(draftStorageKey, currentSnapshot)
+        setDraftNotice('Draf otomatis tersimpan.')
+      } catch {
+        setDraftNotice('Draf tidak dapat disimpan di perangkat ini.')
+      }
+    }, 500)
+
+    return () => clearTimeout(timeout)
+  }, [
+    currentSnapshot,
+    draftReady,
+    draftStorageKey,
+    initialSnapshot,
+    loadingInitial,
+  ])
+
   const isDirty = Boolean(initialSnapshot && currentSnapshot !== initialSnapshot)
   const isOccupiedLocked = isEdit && initialStatus === 'terisi'
 
-  const toggleFacility = (val) => {
+  const toggleFacility = (option) => {
+    setFasilitas((prev) => {
+      const selected = prev.find((item) => facilityMatchesOption(item, option))
+      return selected
+        ? prev.filter((item) => !facilityMatchesOption(item, option))
+        : [
+            ...prev,
+            {
+              name: option.val,
+              extraPrice: option.defaultPrice,
+              isCustom: false,
+            },
+          ]
+    })
+  }
+
+  const updateFacilityPrice = (name, value) => {
+    const parsedPrice = Number(value)
+    const extraPrice = Number.isFinite(parsedPrice)
+      ? Math.max(0, parsedPrice)
+      : 0
     setFasilitas((prev) =>
-      prev.includes(val) ? prev.filter((item) => item !== val) : [...prev, val]
+      prev.map((facility) =>
+        facility.name === name ? { ...facility, extraPrice } : facility
+      )
     )
   }
 
@@ -280,32 +413,38 @@ export default function RoomForm() {
       return
     }
 
-    const matchedOption = FACILITY_OPTIONS.find(({ val, label }) =>
-      [val, label].some((option) => option.toLowerCase() === value.toLowerCase())
+    const matchedOption = FACILITY_OPTIONS.find(
+      (option) =>
+        option.val.toLowerCase() === value.toLowerCase() ||
+        option.label.toLowerCase() === value.toLowerCase()
     )
-    const facility = matchedOption?.val || value
 
     if (
       fasilitas.some(
         (item) =>
-          typeof item === 'string' &&
-          item.toLowerCase() === facility.toLowerCase()
+          item.name.toLowerCase() === value.toLowerCase() ||
+          (matchedOption && facilityMatchesOption(item, matchedOption))
       )
     ) {
       setManualFacilityError('Fasilitas ini sudah ditambahkan.')
       return
     }
 
-    setFasilitas((prev) =>
-      prev.some(
-        (item) =>
-          typeof item === 'string' &&
-          item.toLowerCase() === facility.toLowerCase()
-      )
-        ? prev
-        : [...prev, facility]
-    )
+    const parsedPrice = Number(manualFacilityPrice)
+    const price = Number.isFinite(parsedPrice) ? Math.max(0, parsedPrice) : 0
+    setFasilitas((prev) => [
+      ...prev,
+      {
+        name: matchedOption?.val || value,
+        extraPrice:
+          manualFacilityPrice === '' && matchedOption
+            ? matchedOption.defaultPrice
+            : price,
+        isCustom: !matchedOption,
+      },
+    ])
     setManualFacility('')
+    setManualFacilityPrice('')
     setManualFacilityError('')
   }
 
@@ -450,6 +589,7 @@ export default function RoomForm() {
       lantai,
       ukuran: ukuran.trim(),
       harga: hargaNum,
+      hargaDasar: hargaNum,
       deposit: depositNum,
       utilitas,
       fasilitas,
@@ -464,6 +604,11 @@ export default function RoomForm() {
         await updateRoom(id, payload)
       } else {
         await createRoom(payload)
+      }
+      try {
+        localStorage.removeItem(draftStorageKey)
+      } catch {
+        setDraftNotice('Kamar tersimpan, tetapi draf lokal belum terhapus.')
       }
       navigate('/kamar')
     } catch (err) {
@@ -519,9 +664,18 @@ export default function RoomForm() {
   const totalCount = existingRooms.length
   const previewTitle = nomor.trim() ? `Kamar ${nomor.trim()}` : 'Kamar --'
   const previewSub = `${tipe || 'Pilih tipe unit'} • Luas ${ukuran.trim() || '3 x 4'} m²`
-  const previewPrice = hargaNum > 0 ? formatRupiah(hargaNum) : 'Rp 0'
+  const totalFacilitiesPrice = fasilitas.reduce(
+    (sum, facility) => sum + (Number(facility.extraPrice) || 0),
+    0
+  )
+  const utilityFlatFee = getUtilityFlatFee(utilitas)
+  const finalMonthlyRent = Number(hargaNum) + utilityFlatFee + totalFacilitiesPrice
+  const previewPrice =
+    finalMonthlyRent > 0 ? formatRupiah(finalMonthlyRent) : 'Rp 0'
   const previewOmsetM =
-    hargaNum > 0 ? `+Rp ${(hargaNum / 1000000).toFixed(1)}M` : '+Rp 0'
+    finalMonthlyRent > 0
+      ? `+Rp ${(finalMonthlyRent / 1000000).toFixed(1)}M`
+      : '+Rp 0'
   const statusBadgeKey = isOccupiedLocked ? 'terisi' : status
   const tipeErrorId = 'tipe-kamar-error'
 
@@ -763,7 +917,7 @@ export default function RoomForm() {
               <Input
                 ref={hargaRef}
                 id="inputHargaSewa"
-                label="Harga Sewa Bulanan"
+                label="Harga Sewa Dasar Bulanan"
                 inputMode="numeric"
                 prefix="Rp"
                 suffix="/ bulan"
@@ -779,7 +933,7 @@ export default function RoomForm() {
                   setHargaNum(numeric)
                 }}
                 error={errors.harga}
-                helperText="Rata-rata tarif sekitar: Rp 1.350.000 - Rp 1.500.000/bln."
+                helperText="Belum termasuk biaya utilitas flat dan fasilitas berbayar."
                 required
               />
 
@@ -865,39 +1019,68 @@ export default function RoomForm() {
             />
 
             <div className="flex flex-wrap gap-2">
-              {FACILITY_OPTIONS.map(({ val, label, icon: Icon }) => (
-                <FilterChip
-                  key={val}
-                  label={label}
-                  icon={<Icon className="w-[18px] h-[18px]" aria-hidden="true" />}
-                  active={fasilitas.includes(val)}
-                  onClick={() => toggleFacility(val)}
-                  className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-xl px-3 text-sm"
-                />
-              ))}
-              {fasilitas
-                .filter(
-                  (item) =>
-                    typeof item === 'string' &&
-                    item.trim() &&
-                    !FACILITY_OPTIONS.some((option) => option.val === item)
+              {FACILITY_OPTIONS.map((option) => {
+                const selectedFacility = fasilitas.find((facility) =>
+                  facilityMatchesOption(facility, option)
                 )
-                .map((item) => (
-                  <FilterChip
-                    key={`custom-${item}`}
-                    label={item}
-                      icon={<Sparkles className="w-[18px] h-[18px]" aria-hidden="true" />}
-                    active
-                    onClick={() => toggleFacility(item)}
-                    aria-label={`Hapus fasilitas ${item}`}
-                    className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-xl px-3 text-sm"
-                  />
-                ))}
+                const Icon = option.icon
+
+                return (
+                  <div
+                      key={option.val}
+                      className="flex flex-wrap items-center gap-2"
+                  >
+                      <FilterChip
+                        label={
+                          <span className="inline-flex items-center gap-2">
+                            <span>{option.label}</span>
+                            <span
+                              className={`rounded-full px-1.5 py-0.5 text-[10px] leading-3 font-semibold ${
+                                selectedFacility
+                                  ? 'bg-surface/20 text-current'
+                                  : 'bg-surface-container text-muted'
+                              }`}
+                            >
+                              {formatFacilityPrice(
+                                selectedFacility?.extraPrice ?? option.defaultPrice
+                              )}
+                            </span>
+                          </span>
+                        }
+                        icon={<Icon className="w-[18px] h-[18px]" aria-hidden="true" />}
+                        active={Boolean(selectedFacility)}
+                        onClick={() => toggleFacility(option)}
+                        className="min-h-[44px] lg:min-h-0 lg:h-9 rounded-xl px-3 text-sm"
+                      />
+                      {selectedFacility && (
+                        <Input
+                          id={`facility-price-${option.val.replace(/\s+/g, '-')}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1000}
+                          value={selectedFacility.extraPrice}
+                          onChange={(event) =>
+                            updateFacilityPrice(
+                              selectedFacility.name,
+                              event.target.value
+                            )
+                          }
+                          prefix="+Rp"
+                          aria-label={`Biaya tambahan bulanan ${option.label}`}
+                          fullWidth={false}
+                          className="w-32"
+                        />
+                      )}
+                  </div>
+                )
+              })}
             </div>
             <div
               className="flex flex-col sm:flex-row sm:items-end gap-2"
             >
-              <div className="w-full sm:max-w-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1">
+                <div>
                 <label
                   htmlFor="manual-facility-input"
                   className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
@@ -923,6 +1106,26 @@ export default function RoomForm() {
                   maxLength={60}
                   prefix={<Plus className="w-5 h-5 text-muted" aria-hidden="true" />}
                 />
+                </div>
+                <div>
+                  <label
+                    htmlFor="manual-facility-price"
+                    className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                  >
+                    Biaya tambahan / bulan
+                  </label>
+                  <Input
+                    id="manual-facility-price"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    step={1000}
+                    value={manualFacilityPrice}
+                    onChange={(event) => setManualFacilityPrice(event.target.value)}
+                    placeholder="0 (Gratis)"
+                    prefix="+Rp"
+                  />
+                </div>
               </div>
               <Button
                 type="button"
@@ -934,6 +1137,38 @@ export default function RoomForm() {
                 Tambah fasilitas
               </Button>
             </div>
+            {fasilitas.some(isCustomFacility) && (
+              <div className="flex flex-wrap gap-2">
+                {fasilitas
+                  .filter(isCustomFacility)
+                  .map((facility) => (
+                    <span
+                      key={`custom-${facility.name}`}
+                      className="inline-flex min-h-9 items-center gap-2 rounded-full bg-primary-50 px-3 py-1 text-sm font-medium text-primary-700 ring-1 ring-primary-100"
+                    >
+                      <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{facility.name}</span>
+                      <span className="text-xs text-primary-600">
+                        {facility.extraPrice > 0
+                          ? `+${formatRupiah(facility.extraPrice)}/bln`
+                          : 'Gratis'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFasilitas((prev) =>
+                            prev.filter((item) => item.name !== facility.name)
+                          )
+                        }
+                        aria-label={`Hapus fasilitas ${facility.name}`}
+                        className="ml-0.5 inline-flex h-5 w-5 items-center justify-center rounded-full text-primary-600 hover:bg-primary-100"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ))}
+              </div>
+            )}
             <p className="text-[11px] leading-4 text-muted italic">
               Pilih fasilitas yang tersedia atau tambahkan fasilitas lain secara manual.
             </p>
@@ -1229,14 +1464,24 @@ export default function RoomForm() {
                   </span>
                 ) : (
                   <>
-                    {fasilitas.slice(0, 3).map((item) => (
-                      <span
-                        key={item}
-                        className="px-2 py-0.5 rounded-lg bg-surface-container text-ink text-[11px] leading-4"
-                      >
-                        {item}
-                      </span>
-                    ))}
+                    {fasilitas.slice(0, 3).map((facility) => {
+                      const option = FACILITY_OPTIONS.find((item) =>
+                        facilityMatchesOption(facility, item)
+                      )
+                      const Icon = option?.icon || Sparkles
+                      return (
+                        <span
+                          key={facility.name}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-container text-ink text-[11px] leading-4"
+                        >
+                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{option?.label || facility.name}</span>
+                          <span className="text-primary-700">
+                            {formatFacilityPrice(facility.extraPrice)}
+                          </span>
+                        </span>
+                      )
+                    })}
                     {fasilitas.length > 3 && (
                       <span className="px-2 py-0.5 rounded-lg bg-surface-container text-ink text-[11px] leading-4">
                         +{fasilitas.length - 3} lainnya
@@ -1355,7 +1600,14 @@ export default function RoomForm() {
             <Button
               type="button"
               variant="secondary"
-              onClick={() => setDraftNotice('Draf kamar tersimpan sementara.')}
+              onClick={() => {
+                try {
+                  localStorage.setItem(draftStorageKey, currentSnapshot)
+                  setDraftNotice('Draf kamar berhasil disimpan.')
+                } catch {
+                  setDraftNotice('Draf tidak dapat disimpan di perangkat ini.')
+                }
+              }}
               icon={<Save className="w-[18px] h-[18px]" aria-hidden="true" />}
               className="border-0 bg-surface-container hover:bg-surface-container-high text-ink shadow-sm px-5 rounded-xl"
             >

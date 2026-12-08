@@ -6,6 +6,21 @@ const USE_DUMMY =
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
+const getFacilityPriceTotal = (facilities) =>
+  (Array.isArray(facilities) ? facilities : []).reduce(
+    (total, facility) => {
+      const parsedPrice =
+        typeof facility === 'string' ? 0 : Number(facility.extraPrice)
+      return (
+        total +
+        (Number.isFinite(parsedPrice) ? Math.max(0, parsedPrice) : 0)
+      )
+    },
+    0
+  )
+
+const getUtilityFee = (utilitas) => (utilitas === 'iuran' ? 75000 : 0)
+
 // Data dummy modul-level agar perubahan bertahan selama navigasi sesi ini
 let roomsStore = [
   {
@@ -225,16 +240,26 @@ export async function createRoom(payload) {
     }
 
     const nextId = String(roomsStore.length + 1).padStart(2, '0')
+    const parsedBaseRent = Number(payload.hargaDasar ?? payload.harga)
+    const hargaDasar = Number.isFinite(parsedBaseRent)
+      ? Math.max(0, parsedBaseRent)
+      : 0
+    const fasilitas = Array.isArray(payload.fasilitas) ? payload.fasilitas : []
+    const utilitas = payload.utilitas || 'token'
     const newRoom = {
       id: nextId,
       nomor: String(payload.nomor).trim(),
       tipe: payload.tipe || 'Kamar Tunggal',
       lantai: Number(payload.lantai) || 1,
       ukuran: payload.ukuran || '',
-      harga: Number(payload.harga) || 0,
+      hargaDasar,
+      harga:
+        hargaDasar +
+        getUtilityFee(utilitas) +
+        getFacilityPriceTotal(fasilitas),
       deposit: Number(payload.deposit) || 0,
-      utilitas: payload.utilitas || 'token',
-      fasilitas: Array.isArray(payload.fasilitas) ? payload.fasilitas : [],
+      utilitas,
+      fasilitas,
       status: payload.status || 'tersedia',
       catatan: payload.catatan || '',
       penghuni: payload.penghuni || null,
@@ -271,7 +296,31 @@ export async function updateRoom(id, payload) {
         throw new Error(`Nomor kamar ${payload.nomor} sudah terdaftar.`)
       }
     }
-    const updated = { ...roomsStore[index], ...payload }
+    const existing = roomsStore[index]
+    const fasilitas = Array.isArray(payload.fasilitas)
+      ? payload.fasilitas
+      : existing.fasilitas
+    const utilitas = payload.utilitas || existing.utilitas || 'token'
+    const parsedBaseRent = Number(
+      payload.hargaDasar ??
+        payload.harga ??
+        existing.hargaDasar ??
+        existing.harga
+    )
+    const hargaDasar = Number.isFinite(parsedBaseRent)
+      ? Math.max(0, parsedBaseRent)
+      : 0
+    const updated = {
+      ...existing,
+      ...payload,
+      hargaDasar,
+      harga:
+        hargaDasar +
+        getUtilityFee(utilitas) +
+        getFacilityPriceTotal(fasilitas),
+      utilitas,
+      fasilitas,
+    }
     roomsStore = roomsStore.map((r) => (r.id === id ? updated : r))
     return {
       success: true,

@@ -151,7 +151,9 @@ export default function Rooms() {
         const matchName = `kamar ${room.nomor}`.toLowerCase().includes(query)
         const matchTenant = room.penghuni?.toLowerCase().includes(query)
         const matchFacility = room.fasilitas?.some((f) =>
-          f.toLowerCase().includes(query)
+          (typeof f === 'string' ? f : f.name)
+            .toLowerCase()
+            .includes(query)
         )
         if (!matchNumber && !matchName && !matchTenant && !matchFacility) {
           return false

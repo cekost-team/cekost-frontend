@@ -229,10 +229,10 @@ export default function RoomCard({
         <div className="mt-3 flex flex-wrap gap-1.5">
           {fasilitas.map((item) => (
             <span
-              key={item}
+              key={typeof item === 'string' ? item : item.name}
               className="px-2 py-0.5 rounded-lg bg-surface-container-low text-on-surface-variant text-[11px] leading-4 font-medium"
             >
-              {item}
+              {typeof item === 'string' ? item : item.name}
             </span>
           ))}
         </div>
