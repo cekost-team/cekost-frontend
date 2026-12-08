@@ -31,6 +31,7 @@ import {
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import StatusBadge from '../../components/StatusBadge';
+import WhatsAppIcon from '../../components/WhatsAppIcon';
 import { getMyInvoices, getMyPayments } from '../../api/invoices';
 import { getMyTenant } from '../../api/tenants';
 import { useAuth } from '../../context/AuthContext';
@@ -270,7 +271,7 @@ export default function TenantHome() {
               onClick={handleContactOwner}
               className="min-h-[44px] px-4 rounded-control bg-status-paid hover:bg-status-paid/90 text-on-primary text-sm font-semibold inline-flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
             >
-              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+              <WhatsAppIcon size={20} />
               <span>Hubungi Pemilik Kos</span>
             </button>
 

@@ -26,6 +26,7 @@ import Select from '../components/Select'
 import BarChart from '../components/BarChart'
 import DonutChart from '../components/DonutChart'
 import TenantInvoiceTable from '../components/TenantInvoiceTable'
+import WhatsAppIcon from '../components/WhatsAppIcon'
 
 export default function ComponentPreview() {
   const [clickCount, setClickCount] = useState(0)
@@ -695,6 +696,45 @@ export default function ComponentPreview() {
               },
             ]}
           />
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="text-lg font-semibold text-ink">Ikon WhatsApp</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card title="Latar Belakang Putih (16, 20, 24 px)">
+              <div className="flex items-center gap-6 bg-surface p-4 rounded-control border border-line">
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={16} title="WhatsApp 16px" />
+                  <span className="text-xs text-muted">16px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={20} title="WhatsApp 20px" />
+                  <span className="text-xs text-muted">20px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={24} title="WhatsApp 24px" />
+                  <span className="text-xs text-muted">24px</span>
+                </div>
+              </div>
+            </Card>
+
+            <Card title="Latar Belakang Berwarna (16, 20, 24 px)">
+              <div className="flex items-center gap-6 bg-primary-50 p-4 rounded-control border border-primary-100">
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={16} />
+                  <span className="text-xs text-ink">16px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={20} />
+                  <span className="text-xs text-ink">20px</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <WhatsAppIcon size={24} />
+                  <span className="text-xs text-ink">24px</span>
+                </div>
+              </div>
+            </Card>
+          </div>
         </section>
       </div>
     </div>

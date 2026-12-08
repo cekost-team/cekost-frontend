@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   BarChart3,
@@ -36,10 +36,16 @@ const ROLE_LABEL = { owner: 'Pemilik Kos', tenant: 'Penghuni' }
 export default function MainLayout() {
   const { user, logout } = useAuth()
   const [searchQuery, setSearchQuery] = useState('')
+  const [currentDate, setCurrentDate] = useState(() => new Date())
   const isOwner = user?.role === 'owner' || !user?.role
   const items = MENU[user?.role] ?? MENU.owner
   const displayName = user?.name || (isOwner ? 'Pak Bambang' : 'Penghuni')
   const displayRole = ROLE_LABEL[user?.role] || 'Pemilik Kos'
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentDate(new Date()), 60_000)
+    return () => clearInterval(interval)
+  }, [])
 
   return (
     <div className="min-h-screen bg-app-bg text-ink font-sans">
@@ -158,7 +164,11 @@ export default function MainLayout() {
             <div className="hidden sm:flex items-center gap-1 text-muted">
               <Calendar className="w-[18px] h-[18px]" aria-hidden="true" />
               <span className="text-[11px] leading-4 font-medium">
-                5 November 2026
+                {currentDate.toLocaleDateString('id-ID', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                })}
               </span>
             </div>
 
