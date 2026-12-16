@@ -20,7 +20,7 @@ const dummyUsers = [
 ];
 
 // POST /auth/login -> { success, message, data: { token, user } }
-export async function login({ email, password }) {
+export async function login({ email, password, role }) {
   if (USE_DUMMY) {
     await wait(500);
     const found = dummyUsers.find(
@@ -29,10 +29,20 @@ export async function login({ email, password }) {
     if (!found) {
       throw { status: 401, message: "Email atau kata sandi salah.", errors: null };
     }
+    if (role && found.user.role !== role) {
+      throw {
+        status: 403,
+        message:
+          role === "owner"
+            ? "Akun ini bukan akun pemilik kos. Silakan masuk melalui tab Penghuni Kos."
+            : "Akun ini bukan akun penghuni. Silakan masuk melalui tab Pemilik Kos.",
+        errors: null,
+      };
+    }
     return { token: `dummy-token-${found.user.role}`, user: found.user };
   }
 
-  const res = await api.post("/auth/login", { email, password });
+  const res = await api.post("/auth/login", { email, password, role });
   return res.data.data;
 }
 
@@ -43,6 +53,7 @@ export async function register(payload) {
     const user = {
       id: "u-baru",
       name: payload.nama,
+      namaKos: payload.namaKos,
       email: payload.email,
       role: "owner",
     };
@@ -59,9 +70,33 @@ export async function getMe() {
     await wait(300);
     const token = localStorage.getItem("cekost_token") || "";
     const role = token.endsWith("tenant") ? "tenant" : "owner";
+    if (role === "owner") {
+      const savedProfile = localStorage.getItem("cekost_dummy_profile");
+      if (savedProfile) return JSON.parse(savedProfile);
+    }
     return dummyUsers.find((u) => u.user.role === role).user;
   }
 
   const res = await api.get("/auth/me");
+  return res.data.data;
+}
+
+export async function updateProfile(payload) {
+  if (USE_DUMMY) {
+    await wait(300);
+    const updatedUser = {
+      name: payload.nama,
+      namaKos: payload.namaKos,
+      email: payload.email,
+      phone: payload.telepon,
+      rekeningPembayaran: payload.rekeningPembayaran,
+      qrisPembayaran: payload.qrisPembayaran,
+      role: "owner",
+    };
+    localStorage.setItem("cekost_dummy_profile", JSON.stringify(updatedUser));
+    return updatedUser;
+  }
+
+  const res = await api.put("/auth/me", payload);
   return res.data.data;
 }

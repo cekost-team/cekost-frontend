@@ -6,6 +6,50 @@ const USE_DUMMY =
   import.meta.env.VITE_USE_DUMMY === undefined
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const DUMMY_PROOFS_KEY = 'cekost_dummy_payment_proofs'
+const isPendingProof = (status) => ['PENDING_OWNER', 'menunggu_verifikasi'].includes(status)
+const isRejectedProof = (status) => ['REJECTED', 'ditolak'].includes(status)
+const isApprovedProof = (status) => ['APPROVED', 'terverifikasi'].includes(status)
+
+function readDummyProofs() {
+  try {
+    const stored = localStorage.getItem(DUMMY_PROOFS_KEY)
+    const proofs = stored ? JSON.parse(stored) : []
+    return Array.isArray(proofs) ? proofs : []
+  } catch {
+    return []
+  }
+}
+
+function writeDummyProofs(proofs) {
+  localStorage.setItem(DUMMY_PROOFS_KEY, JSON.stringify(proofs))
+}
+
+function applyVerifiedDummyProofs(invoice) {
+  const proofs = readDummyProofs().filter(
+    (proof) => proof.invoiceId === invoice.id && isApprovedProof(proof.status)
+  )
+  const recordedProofIds = new Set(
+    (invoice.pembayaran || []).map((payment) => payment.proofId).filter(Boolean)
+  )
+  const newProofs = proofs.filter((proof) => !recordedProofIds.has(proof.id))
+  if (newProofs.length === 0) return invoice
+
+  const addedAmount = newProofs.reduce((sum, proof) => sum + Number(proof.nominal || 0), 0)
+  return {
+    ...invoice,
+    terbayar: (Number(invoice.terbayar) || 0) + addedAmount,
+    pembayaran: [
+      ...(invoice.pembayaran || []),
+      ...newProofs.map((proof) => ({
+        proofId: proof.id,
+        tanggal: proof.tanggalBayar,
+        jumlah: proof.nominal,
+        metode: proof.metode,
+      })),
+    ],
+  }
+}
 
 function getTodayIso() {
   const now = new Date()
@@ -13,6 +57,10 @@ function getTodayIso() {
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
+}
+
+function announcePaymentRecorded() {
+  window.dispatchEvent(new Event('cekost:payment-recorded'))
 }
 
 function computeInvoice(inv) {
@@ -649,7 +697,7 @@ export async function getInvoices(period) {
     await wait(250)
     const list = invoicesStore
       .filter((inv) => (!period ? true : inv.periode === period))
-      .map(computeInvoice)
+      .map((inv) => computeInvoice(applyVerifiedDummyProofs(inv)))
     return {
       success: true,
       message: 'Daftar tagihan berhasil dimuat',
@@ -672,7 +720,7 @@ export async function getInvoice(id) {
     return {
       success: true,
       message: 'Detail tagihan berhasil dimuat',
-      data: computeInvoice(found),
+      data: computeInvoice(applyVerifiedDummyProofs(found)),
     }
   }
   const { data } = await axios.get(`/invoices/${id}`)
@@ -687,7 +735,7 @@ export async function createPayment(invoiceId, payload) {
       throw new Error('Tagihan tidak ditemukan.')
     }
 
-    const existing = computeInvoice(invoicesStore[idx])
+    const existing = computeInvoice(applyVerifiedDummyProofs(invoicesStore[idx]))
     if (existing.status === 'lunas' || existing.sisa <= 0) {
       throw new Error('Tagihan ini sudah lunas.')
     }
@@ -725,6 +773,7 @@ export async function createPayment(invoiceId, payload) {
       inv.id === invoiceId ? updatedInvoice : inv
     )
 
+    announcePaymentRecorded()
     return {
       success: true,
       message: 'Pembayaran berhasil dicatat',
@@ -732,6 +781,7 @@ export async function createPayment(invoiceId, payload) {
     }
   }
   const { data } = await axios.post(`/invoices/${invoiceId}/payments`, payload)
+  announcePaymentRecorded()
   return data
 }
 
@@ -742,7 +792,7 @@ export async function getMyInvoices(userId) {
     const tenantId = tenantRes?.data?.id
     const list = invoicesStore
       .filter((inv) => inv.tenantId === tenantId)
-      .map(computeInvoice)
+      .map((inv) => computeInvoice(applyVerifiedDummyProofs(inv)))
       .sort((a, b) => b.periode.localeCompare(a.periode))
     return {
       success: true,
@@ -778,5 +828,167 @@ export async function getMyPayments(userId) {
     }
   }
   const { data } = await axios.get('/payments/me')
+  return data
+}
+
+export async function submitPaymentProof(invoiceId, payload) {
+  if (USE_DUMMY) {
+    await wait(250)
+    const invoice = invoicesStore.find((item) => item.id === invoiceId)
+    if (!invoice) throw new Error('Tagihan tidak ditemukan.')
+
+    const currentInvoice = computeInvoice(applyVerifiedDummyProofs(invoice))
+    const nominal = Number(payload.nominal)
+    if (!Number.isSafeInteger(nominal) || nominal <= 0 || nominal > currentInvoice.sisa) {
+      throw new Error('Nominal harus lebih dari Rp0 dan tidak melebihi sisa tagihan.')
+    }
+
+    const proofs = readDummyProofs()
+    if (proofs.some((proof) => proof.invoiceId === invoiceId && isPendingProof(proof.status))) {
+      throw new Error('Bukti pembayaran untuk tagihan ini masih menunggu verifikasi.')
+    }
+
+    const buktiData = await new Promise((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => typeof reader.result === 'string'
+        ? resolve(reader.result)
+        : reject(new Error('File bukti pembayaran tidak dapat dibaca.'))
+      reader.onerror = () => reject(new Error('File bukti pembayaran tidak dapat dibaca.'))
+      reader.readAsDataURL(payload.proofFile)
+    })
+    const proof = {
+      id: `proof-${Date.now()}`,
+      invoiceId,
+      tenantId: invoice.tenantId,
+      tenantName: invoice.tenantNama || 'Penghuni',
+      roomNumber: invoice.kamarNomor || '-',
+      period: invoice.periode,
+      invoiceAmount: currentInvoice.jumlah,
+      paidAmount: currentInvoice.terbayar,
+      nominal,
+      tanggalBayar: payload.tanggalBayar,
+      metode: payload.metode,
+      buktiData,
+      expectedAmount: nominal,
+      extractedData: { detectedAmount: null, isStatusSuccess: false, rawText: '' },
+      systemValidationStatus: 'UNREADABLE',
+      status: 'PENDING_OWNER',
+      createdAt: new Date().toISOString(),
+    }
+    writeDummyProofs([...proofs, proof])
+    window.dispatchEvent(new Event('cekost:payment-proof-submitted'))
+    return { success: true, data: proof }
+  }
+
+  const formData = new FormData()
+  formData.append('invoiceId', invoiceId)
+  formData.append('nominal', String(payload.nominal))
+  formData.append('tanggalBayar', payload.tanggalBayar)
+  formData.append('metode', payload.metode)
+  formData.append('proofImage', payload.proofFile)
+  const { data } = await axios.post('/payments/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 120000,
+  })
+  return data
+}
+
+export async function getMyPaymentSubmissions(userId) {
+  if (USE_DUMMY) {
+    const tenantRes = await getMyTenant(userId)
+    const tenantId = tenantRes?.data?.id
+    const data = readDummyProofs()
+      .filter(
+        (proof) =>
+          proof.tenantId === tenantId &&
+          (isPendingProof(proof.status) || isRejectedProof(proof.status))
+      )
+      .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt))
+      .map(({ id, invoiceId, period, nominal, status, note, createdAt, systemValidationStatus, extractedData }) => ({
+        id,
+        invoiceId,
+        period,
+        amount: nominal,
+        status,
+        note: note || '',
+        systemValidationStatus,
+        extractedData,
+        submittedAt: createdAt,
+      }))
+    return { success: true, data }
+  }
+
+  const { data } = await axios.get('/payments/me/submissions')
+  return data
+}
+
+export async function getPendingPaymentProofs() {
+  if (USE_DUMMY) {
+    return {
+      success: true,
+      data: readDummyProofs()
+        .filter((proof) => isPendingProof(proof.status))
+        .map((proof) => ({
+          ...proof,
+          amount: proof.nominal,
+          method: proof.metode,
+          date: proof.tanggalBayar,
+          submittedAt: proof.createdAt,
+        }))
+        .sort((first, second) => new Date(second.createdAt) - new Date(first.createdAt)),
+    }
+  }
+
+  const { data } = await axios.get('/payments/pending-proofs')
+  return data
+}
+
+export async function getPaymentProof(id) {
+  if (USE_DUMMY) {
+    const proof = readDummyProofs().find(
+      (submission) => submission.id === id && isPendingProof(submission.status)
+    )
+    if (!proof) throw new Error('Bukti pembayaran tidak ditemukan.')
+    return { success: true, data: { id, proofData: proof.buktiData } }
+  }
+
+  const response = await axios.get(`/payments/${id}/proof`, { responseType: 'blob' })
+  return { success: true, data: { id, proofData: URL.createObjectURL(response.data) } }
+}
+
+export async function reviewPaymentProof(id, decision, note = '') {
+  if (USE_DUMMY) {
+    await wait(250)
+    const proofs = readDummyProofs()
+    const index = proofs.findIndex(
+      (proof) => proof.id === id && isPendingProof(proof.status)
+    )
+    if (index === -1) throw new Error('Bukti yang menunggu verifikasi tidak ditemukan.')
+
+    const proof = proofs[index]
+    if (decision === 'approve') {
+      const invoice = invoicesStore.find((item) => item.id === proof.invoiceId)
+      const currentInvoice = invoice && computeInvoice(applyVerifiedDummyProofs(invoice))
+      if (!currentInvoice || proof.nominal > currentInvoice.sisa) {
+        throw new Error('Sisa tagihan berubah dan tidak cukup untuk menyetujui pembayaran ini.')
+      }
+      proof.status = 'APPROVED'
+      proof.verifiedAt = new Date().toISOString()
+      window.dispatchEvent(new Event('cekost:payment-recorded'))
+    } else {
+      proof.status = 'REJECTED'
+      proof.note = note
+    }
+
+    writeDummyProofs(proofs)
+    return { success: true, data: proof }
+  }
+
+  const endpoint = decision === 'approve' ? `/payments/${id}/approve` : `/payments/${id}/reject`
+  const body = decision === 'approve' ? {} : { rejectionReason: note }
+  const { data } = await axios.patch(endpoint, body)
+  if (decision === 'approve') {
+    window.dispatchEvent(new Event('cekost:payment-recorded'))
+  }
   return data
 }

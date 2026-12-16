@@ -19,8 +19,11 @@ import Input from '../components/Input'
 import Select from '../components/Select'
 import StatusBadge from '../components/StatusBadge'
 import { formatRupiah } from '../utils/format'
+import { useAuth } from '../context/AuthContext'
 
 export default function TenantForm() {
+  const { user } = useAuth()
+  const propertyName = user?.namaKos || 'Kos Anda'
   const navigate = useNavigate()
   const { id } = useParams()
   const isEdit = Boolean(id)
@@ -252,9 +255,9 @@ export default function TenantForm() {
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-xs leading-[18px] text-muted flex-wrap">
             <span>Properti</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Kos Melati Asri</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[240px] truncate">{propertyName}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <Link to="/penghuni" className="hover:text-primary-600 transition-colors">
               Kelola Penghuni
             </Link>
@@ -279,7 +282,7 @@ export default function TenantForm() {
             </span>
           </div>
           <p className="text-sm leading-[22px] text-muted max-w-3xl">
-            Lengkapi data identitas, kamar, kontrak sewa, dan detail pembayaran untuk penghuni baru di Kos Melati Asri.
+            Lengkapi data identitas, kamar, kontrak sewa, dan detail pembayaran untuk penghuni baru di {propertyName}.
           </p>
         </div>
       </div>

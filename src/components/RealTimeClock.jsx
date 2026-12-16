@@ -38,7 +38,7 @@ export default function RealTimeClock({ className = '', showSeconds = true, show
   }
 
   return (
-    <div className={`flex flex-col items-start gap-0.5 ${className}`}>
+    <div className={`flex flex-col items-start gap-0.5 shrink-0 whitespace-nowrap ${className}`}>
       <div className="flex items-center gap-1.5">
         <Clock className={`${iconSizes[size]} text-primary-600`} aria-hidden="true" />
         <span className={`font-mono font-semibold tabular-nums text-ink ${sizeClasses[size]}`}>

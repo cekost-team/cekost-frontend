@@ -10,7 +10,7 @@ import Card from '../components/Card'
  */
 export function generateReminderMessage(invoice, options = {}) {
   const {
-    propertyName = 'Kos Melati Asri',
+    propertyName = 'Kos Anda',
     ownerName = 'Manajemen Kos',
     bankAccounts = [],
     includeBankInfo = true,
@@ -74,7 +74,7 @@ export function generateReminderMessage(invoice, options = {}) {
  */
 export function generateBroadcastMessage(invoices, options = {}) {
   const {
-    propertyName = 'Kos Melati Asri',
+    propertyName = 'Kos Anda',
     ownerName = 'Manajemen Kos',
     bankAccounts = [],
     includeSummary = true,
@@ -139,6 +139,8 @@ export default function ReminderPreviewModal({
   invoices, // for broadcast
   mode = 'single', // 'single' | 'broadcast'
   bankAccounts = [],
+  propertyName = 'Kos Anda',
+  ownerName = 'Manajemen Kos',
   onCopy,
   onSend,
 }) {
@@ -149,8 +151,8 @@ export default function ReminderPreviewModal({
   if (!isOpen) return null
 
   const message = mode === 'broadcast'
-    ? generateBroadcastMessage(invoices, { bankAccounts })
-    : generateReminderMessage(invoice, { tone, bankAccounts, customMessage })
+    ? generateBroadcastMessage(invoices, { bankAccounts, propertyName, ownerName })
+    : generateReminderMessage(invoice, { tone, bankAccounts, customMessage, propertyName, ownerName })
 
   const copyToClipboard = () => {
     navigator.clipboard.writeText(message)
@@ -268,7 +270,7 @@ export async function runAutomatedBillingCheck({
   settings = {} 
 }) {
   const {
-    propertyName = 'Kos Melati Asri',
+    propertyName = 'Kos Anda',
     reminderDaysBefore = [3, 1], // reminder 3 days & 1 day before due
     overdueReminderDays = [1, 3, 7], // reminder 1, 3, 7 days after overdue
     bankAccounts = [],

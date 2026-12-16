@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowRight,
@@ -34,6 +34,7 @@ import StatusBadge from '../../components/StatusBadge';
 import WhatsAppIcon from '../../components/WhatsAppIcon';
 import { getMyInvoices, getMyPayments } from '../../api/invoices';
 import { getMyTenant } from '../../api/tenants';
+import { getTenantSummary } from '../../api/dashboard';
 import { useAuth } from '../../context/AuthContext';
 import { formatDate, formatMonthYear, formatRupiah } from '../../utils/format';
 
@@ -115,14 +116,16 @@ function TenantHomeSkeleton() {
 
 export default function TenantHome() {
   const { user } = useAuth();
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [tenant, setTenant] = useState(null);
+  const [tenantSummary, setTenantSummary] = useState(null);
   const [invoices, setInvoices] = useState([]);
   const [payments, setPayments] = useState([]);
 
-  const [copiedNorek, setCopiedNorek] = useState(false);
+  const [copiedNorek, setCopiedNorek] = useState('');
   const [copiedWifi, setCopiedWifi] = useState(false);
 
   const loadTenantHome = useCallback(async () => {
@@ -130,13 +133,15 @@ export default function TenantHome() {
     setError('');
     try {
       const userId = user?.id || 'u2';
-      const [tenantRes, invoicesRes, paymentsRes] = await Promise.all([
+      const [tenantRes, invoicesRes, paymentsRes, summaryRes] = await Promise.all([
         getMyTenant(userId),
         getMyInvoices(userId),
         getMyPayments(userId),
+        getTenantSummary(),
       ]);
 
       setTenant(tenantRes?.data ?? null);
+      setTenantSummary(summaryRes ?? null);
       setInvoices(invoicesRes?.data ?? []);
       setPayments(paymentsRes?.data ?? []);
     } catch (err) {
@@ -172,6 +177,14 @@ export default function TenantHome() {
   const roomNumber = tenant?.kamarNomor || currentInvoice?.kamarNomor || '02';
   const roomType = tenant?.kamarTipe || currentInvoice?.kamarTipe || 'Tunggal AC';
   const floorNumber = tenant?.lantai || currentInvoice?.lantai || 1;
+  const ownerName = tenantSummary?.ownerName || 'Pengelola Kos';
+  const ownerInitials = ownerName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('');
+  const ownerPhone = tenantSummary?.ownerPhone || '';
   const contractStartLabel = formatDate(tenant?.tanggalMasuk || '2026-04-03');
   const contractEndLabel = '31 Des 2026';
 
@@ -190,12 +203,12 @@ export default function TenantHome() {
     }
   }
 
-  function handleCopyNorek() {
+  function handleCopyNorek(accountNumber) {
     if (navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText('1370019283911').catch(() => {});
+      navigator.clipboard.writeText(accountNumber).catch(() => {});
     }
-    setCopiedNorek(true);
-    setTimeout(() => setCopiedNorek(false), 2000);
+    setCopiedNorek(accountNumber);
+    setTimeout(() => setCopiedNorek(''), 2000);
   }
 
   function handleCopyWifi() {
@@ -207,7 +220,7 @@ export default function TenantHome() {
   }
 
   function handleSendProof() {
-    // TODO: hubungkan tombol Kirim Bukti Bayar ke WhatsApp pemilik kos
+    navigate('/tagihan');
   }
 
   function handleDownloadReceipt() {
@@ -564,124 +577,89 @@ export default function TenantHome() {
           {/* Kanan: Rekening & QRIS & Konfirmasi WA */}
           <div className="lg:col-span-7 flex flex-col gap-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {/* Rekening Resmi Kos */}
-              <div className="p-4 rounded-card bg-surface-container-low flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                      Rekening Resmi Kos
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-100 text-primary-700">
-                      Bank BCA
-                    </span>
-                  </div>
-
-                  <div className="pt-1">
-                    <span className="text-[11px] text-muted">
-                      Nomor Rekening:
-                    </span>
-                    <div className="text-lg font-bold text-ink tracking-wider font-mono select-all">
-                      137-00-19283-911
+              {(tenantSummary?.paymentMethods?.bankAccounts || []).map((account) => (
+                <div
+                  key={`${account.bankName}-${account.accountNumber}`}
+                  className="p-4 rounded-card bg-surface-container-low flex flex-col justify-between"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                        Rekening Resmi Kos
+                      </span>
+                      <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-primary-100 text-primary-700">
+                        {account.bankName}
+                      </span>
                     </div>
-                    <span className="text-xs text-muted">
-                      a.n{' '}
-                      <strong className="font-semibold text-ink">
-                        Bambang Sutrisno
-                      </strong>
-                    </span>
+                    <div className="pt-1">
+                      <span className="text-[11px] text-muted">Nomor Rekening:</span>
+                      <div className="text-lg font-bold text-ink tracking-wider font-mono select-all">
+                        {account.accountNumber}
+                      </div>
+                      <span className="text-xs text-muted">
+                        a.n <strong className="font-semibold text-ink">{account.accountHolder}</strong>
+                      </span>
+                    </div>
+                  </div>
+                  <div className="mt-4">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      fullWidth
+                      onClick={() => handleCopyNorek(account.accountNumber)}
+                      className="min-h-[44px] lg:min-h-[40px]"
+                    >
+                      {copiedNorek === account.accountNumber ? (
+                        <>
+                          <Check className="h-4 w-4 text-status-paid" aria-hidden="true" />
+                          <span>Tersalin</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-4 w-4 text-primary-600" aria-hidden="true" />
+                          <span>Salin Nomor Rekening</span>
+                        </>
+                      )}
+                    </Button>
                   </div>
                 </div>
+              ))}
 
-                <div className="mt-4">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    fullWidth
-                    onClick={handleCopyNorek}
-                    className="min-h-[44px] lg:min-h-[40px]"
-                  >
-                    {copiedNorek ? (
-                      <>
-                        <Check
-                          className="h-4 w-4 text-status-paid"
-                          aria-hidden="true"
-                        />
-                        <span>Tersalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy
-                          className="h-4 w-4 text-primary-600"
-                          aria-hidden="true"
-                        />
-                        <span>Salin Nomor Rekening</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-
-              {/* Pembayaran Instan (QRIS) */}
-              <div className="p-4 rounded-card bg-surface-container-low flex flex-col items-center text-center justify-between">
-                <div className="flex flex-col items-center gap-0.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                    Pembayaran Instan (QRIS)
-                  </span>
-                  <span className="text-[11px] text-muted">
-                    CeKost &bull; Melati Asri {roomNumber}
-                  </span>
-                </div>
-
-                <div className="p-2 bg-surface rounded-control shadow-sm my-2">
-                  <svg
-                    className="w-28 h-28 text-ink"
-                    fill="currentColor"
-                    viewBox="0 0 100 100"
-                    role="img"
-                    aria-label={`Kode QRIS pembayaran kamar ${roomNumber}`}
-                  >
-                    <rect height="30" rx="3" width="30" x="0" y="0" />
-                    <rect fill="var(--color-surface)" height="20" width="20" x="5" y="5" />
-                    <rect height="12" width="12" x="9" y="9" />
-                    <rect height="30" rx="3" width="30" x="70" y="0" />
-                    <rect fill="var(--color-surface)" height="20" width="20" x="75" y="5" />
-                    <rect height="12" width="12" x="79" y="9" />
-                    <rect height="30" rx="3" width="30" x="0" y="70" />
-                    <rect fill="var(--color-surface)" height="20" width="20" x="5" y="75" />
-                    <rect height="12" width="12" x="9" y="79" />
-                    <rect height="6" width="6" x="36" y="8" />
-                    <rect height="6" width="12" x="46" y="8" />
-                    <rect height="6" width="8" x="36" y="18" />
-                    <rect height="8" width="8" x="50" y="18" />
-                    <rect height="6" width="10" x="8" y="38" />
-                    <rect height="6" width="6" x="22" y="38" />
-                    <rect height="8" width="8" x="8" y="48" />
-                    <rect height="8" width="8" x="20" y="52" />
-                    <rect
-                      fill="var(--color-primary-600)"
-                      height="28"
-                      rx="2"
-                      width="28"
-                      x="36"
-                      y="36"
+              {tenantSummary?.paymentMethods?.qrCode?.imageData && (
+                <div className="p-4 rounded-card bg-surface-container-low flex flex-col items-center text-center justify-between">
+                  <div className="flex flex-col items-center gap-0.5">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                      QR Pembayaran
+                    </span>
+                    <span className="text-[11px] text-muted">
+                      {tenantSummary.propertyName || 'Kos Anda'} • Kamar {roomNumber}
+                    </span>
+                  </div>
+                  <div className="p-2 bg-surface rounded-control shadow-sm my-2">
+                    <img
+                      src={tenantSummary.paymentMethods.qrCode.imageData}
+                      alt={`QR pembayaran ${tenantSummary.paymentMethods.qrCode.name || 'kos'}`}
+                      className="h-36 w-36 object-contain"
                     />
-                    <circle cx="50" cy="50" fill="var(--color-surface)" r="7" />
-                    <rect height="6" width="8" x="72" y="38" />
-                    <rect height="10" width="8" x="84" y="38" />
-                    <rect height="6" width="16" x="72" y="50" />
-                    <rect height="6" width="14" x="36" y="72" />
-                    <rect height="14" width="8" x="54" y="72" />
-                    <rect height="8" width="12" x="36" y="84" />
-                    <rect height="8" width="10" x="70" y="70" />
-                    <rect height="18" width="8" x="84" y="72" />
-                    <rect height="8" width="8" x="72" y="84" />
-                  </svg>
+                  </div>
+                  <span className="text-[11px] text-muted">
+                    {tenantSummary.paymentMethods.qrCode.name || 'Pindai untuk membayar'}
+                  </span>
                 </div>
+              )}
 
-                <span className="text-[11px] text-muted">
-                  Support GoPay, OVO, BCA, Dana, dll
-                </span>
-              </div>
+              {(tenantSummary?.paymentMethods?.bankAccounts || []).length === 0 &&
+                !tenantSummary?.paymentMethods?.qrCode?.imageData && (
+                  <div className="md:col-span-2 rounded-card border border-dashed border-line bg-surface-container-low p-5 text-center">
+                    <Wallet className="mx-auto h-6 w-6 text-muted" aria-hidden="true" />
+                    <p className="mt-2 text-sm font-semibold text-ink">
+                      Metode pembayaran belum tersedia
+                    </p>
+                    <p className="mt-1 text-xs text-muted">
+                      Hubungi pengelola kos untuk informasi pembayaran.
+                    </p>
+                  </div>
+                )}
             </div>
 
             {copiedNorek && (
@@ -690,7 +668,7 @@ export default function TenantHome() {
                 className="px-3 py-1.5 rounded-control bg-status-paid-bg text-status-paid text-xs font-medium flex items-center justify-center gap-1.5"
               >
                 <Check className="h-4 w-4" aria-hidden="true" />
-                <span>Nomor rekening BCA berhasil disalin ke clipboard!</span>
+                <span>Nomor rekening berhasil disalin ke clipboard!</span>
               </div>
             )}
 
@@ -705,8 +683,8 @@ export default function TenantHome() {
                     Sudah Melakukan Transfer?
                   </p>
                   <p className="text-xs text-muted mt-0.5">
-                    Kirimkan bukti transfer tangkapan layar langsung ke WhatsApp
-                    Pak Bambang agar sistem segera memverifikasi kuitansi Anda.
+                    Unggah bukti pembayaran di halaman Tagihan. Pembayaran akan
+                    menunggu pemeriksaan pengelola sebelum dicatat lunas.
                   </p>
                 </div>
               </div>
@@ -947,14 +925,14 @@ export default function TenantHome() {
               <div className="p-3 rounded-control bg-surface-container-low flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 text-sm font-semibold shrink-0">
-                    PB
+                    {ownerInitials || 'PK'}
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-ink truncate">
-                      Pak Bambang
+                      {ownerName}
                     </p>
                     <p className="text-[11px] text-muted truncate">
-                      Pemilik Properti &bull; 0812-3456-7890
+                      Pemilik Properti{ownerPhone ? ` • ${ownerPhone}` : ''}
                     </p>
                   </div>
                 </div>

@@ -25,8 +25,11 @@ import SummaryCard from '../components/SummaryCard'
 import TenantCard from '../components/TenantCard'
 import TenantTable from '../components/TenantTable'
 import { formatRupiah } from '../utils/format'
+import { useAuth } from '../context/AuthContext'
 
 export default function Tenants() {
+  const { user } = useAuth()
+  const propertyName = user?.namaKos || 'Kos Anda'
   const navigate = useNavigate()
 
   const [tenants, setTenants] = useState([])
@@ -294,9 +297,9 @@ export default function Tenants() {
             className="flex items-center gap-1 text-muted text-[11px] leading-4 font-medium"
           >
             <span>Properti</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Kos Melati Asri</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[240px] truncate">{propertyName}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="font-semibold text-ink">Kelola Penghuni</span>
           </nav>
 
@@ -305,7 +308,7 @@ export default function Tenants() {
           </h1>
           <p className="text-sm leading-[22px] text-muted max-w-2xl">
             Pantau daftar penyewa aktif, riwayat kamar, status tagihan sewa, dan
-            kontak darurat penghuni Kos Melati Asri.
+            kontak darurat penghuni {propertyName}.
           </p>
         </div>
 

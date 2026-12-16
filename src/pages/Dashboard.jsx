@@ -19,6 +19,7 @@ import { getOwnerSummary } from '../api/dashboard'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import PaymentRow from '../components/PaymentRow'
+import PaymentProofReviewPanel from '../components/PaymentProofReviewPanel'
 import RoomMosaicTile from '../components/RoomMosaicTile'
 import StatusBadge from '../components/StatusBadge'
 import SummaryCard from '../components/SummaryCard'
@@ -40,11 +41,14 @@ export default function Dashboard() {
   const [retryTrigger, setRetryTrigger] = useState(0)
   const [lastUpdated, setLastUpdated] = useState(null)
   
-  // Bank accounts for reminder messages
-  const bankAccounts = [
-    { bankName: 'Bank Central Asia (BCA)', accountNumber: '8271 0492 88', accountHolder: 'Bambang Wijaya' },
-    { bankName: 'Bank Mandiri', accountNumber: '137 000 123 4567', accountHolder: 'Bambang Wijaya' },
-  ]
+  const propertyName = user?.namaKos || 'Kos Anda'
+
+  // Bank accounts for reminder messages (from owner profile)
+  const bankAccounts = (user?.rekeningPembayaran || []).map((acc) => ({
+    bankName: acc.bankName,
+    accountNumber: acc.accountNumber,
+    accountHolder: acc.accountHolder || user?.name || 'Pemilik Kos',
+  }))
   
   // Reminder modal state
   const [reminderModal, setReminderModal] = useState({ isOpen: false, invoice: null })
@@ -215,7 +219,7 @@ export default function Dashboard() {
 
   const totalOverdue = data.totalOverdue ?? 0
   const pendingCount = urgentInvoices.length
-  const ownerName = user?.name || 'Pak Bambang'
+  const ownerName = user?.name || 'Pemilik Kos'
   const firstUrgent = urgentInvoices[0]
 
   return (
@@ -235,8 +239,8 @@ export default function Dashboard() {
             Periode Berjalan:{' '}
             <span className="text-ink font-semibold">
               {new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}
-            </span> • Kos
-            Melati Asri ({totalRooms} Kamar Terdaftar)
+            </span>{' '}
+            • {propertyName} ({totalRooms} Kamar Terdaftar)
           </p>
         </div>
 
@@ -281,6 +285,8 @@ export default function Dashboard() {
           )}
         </div>
       </div>
+
+      <PaymentProofReviewPanel />
 
       {/* 3-Column Summary Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -381,7 +387,8 @@ export default function Dashboard() {
                 />
               </span>
               <span className="text-xs leading-[18px] text-muted mt-1 block">
-                {pendingCount} penyewa belum melunasi biaya sewa November
+                {pendingCount} penyewa belum melunasi biaya sewa{' '}
+                {new Date().toLocaleDateString('id-ID', { month: 'long' })}
               </span>
             </span>
           }
@@ -552,6 +559,8 @@ export default function Dashboard() {
       onClose={() => setReminderModal({ isOpen: false, invoice: null })}
       invoice={reminderModal.invoice}
       bankAccounts={bankAccounts}
+      propertyName={propertyName}
+      ownerName={ownerName}
       onSend={handleReminderSend}
     />
     </>

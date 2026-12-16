@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { login as apiLogin } from '../api/auth'
-import cekostLogo from '../assets/cekost-logo.png'
+import cekostLogo from '../assets/cekost-logo-transparent.png'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import Input from '../components/Input'
@@ -30,6 +30,7 @@ export default function Login() {
   const [activeRole, setActiveRole] = useState('owner')
   const [email, setEmail] = useState('')
   const [fullName, setFullName] = useState('')
+  const [propertyName, setPropertyName] = useState('')
   const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
@@ -55,15 +56,16 @@ export default function Login() {
       if (isRegistering) {
         await auth.register({
           nama: fullName.trim(),
+          namaKos: propertyName.trim(),
           email: email.trim(),
           telepon: phone.trim(),
           password,
           role: 'owner',
         })
       } else if (typeof auth?.login === 'function') {
-        await auth.login(email, password)
+        await auth.login(email, password, activeRole)
       } else {
-        const result = await apiLogin({ email, password })
+        const result = await apiLogin({ email, password, role: activeRole })
         if (result?.token) {
           localStorage.setItem('cekost_token', result.token)
         }
@@ -356,6 +358,26 @@ export default function Login() {
                           onChange={(e) => setFullName(e.target.value)}
                           autoComplete="name"
                           prefix={<User className="w-5 h-5 text-muted" aria-hidden="true" />}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="owner-property-input"
+                          className="block text-sm leading-[22px] font-semibold text-ink mb-1.5"
+                        >
+                          Nama Kos
+                        </label>
+                        <Input
+                          id="owner-property-input"
+                          type="text"
+                          placeholder="Contoh: Kos Melati Asri"
+                          value={propertyName}
+                          onChange={(e) => setPropertyName(e.target.value)}
+                          autoComplete="organization"
+                          maxLength={80}
+                          prefix={<Building2 className="w-5 h-5 text-muted" aria-hidden="true" />}
                           required
                         />
                       </div>

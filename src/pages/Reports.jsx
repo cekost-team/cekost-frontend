@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowDown,
@@ -37,6 +37,7 @@ import {
 } from '../api/reports';
 import { formatDate, formatMonthYear, formatRupiah } from '../utils/format'
 import RealTimeClock from '../components/RealTimeClock';
+import { useAuth } from '../context/AuthContext';
 
 const CATEGORY_ICON_MAP = {
   Listrik: { Icon: Zap, boxClass: 'bg-status-partial-bg text-status-partial' },
@@ -116,6 +117,9 @@ function ReportsSkeleton() {
 }
 
 export default function Reports() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const propertyName = user?.namaKos || 'Kos Anda';
   const initial = useMemo(() => getInitialPeriod(), []);
   const [selectedYear, setSelectedYear] = useState(initial.year);
   const [selectedMonth, setSelectedMonth] = useState(initial.month);
@@ -258,13 +262,6 @@ export default function Reports() {
     }
   }
 
-  function handleResetToCurrentMonth() {
-    const now = getInitialPeriod();
-    setSelectedYear(now.year);
-    setSelectedMonth(now.month);
-    setViewMode('month');
-  }
-
   function handleExportReport() {
     const rows = [['Laporan','Nilai'], ['Periode', periodKey], ['Pemasukan', summary?.totalPemasukan || 0], ['Pengeluaran', summary?.totalPengeluaran || 0], ['Laba Bersih', summary?.netProfit || 0], ['Okupansi (%)', summary?.occupancyPct || 0]]
     const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
@@ -356,9 +353,9 @@ export default function Reports() {
             className="flex items-center gap-1.5 text-xs font-medium text-muted mb-1.5"
           >
             <span>Properti</span>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Kos Melati Asri</span>
-            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[240px] truncate">{propertyName}</span>
+            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span className="text-primary-600 font-semibold">
               Laporan Keuangan &amp; Okupansi
             </span>
@@ -368,7 +365,7 @@ export default function Reports() {
           </h1>
           <p className="mt-1 text-sm text-muted max-w-2xl">
             Analisis performa pendapatan sewa, arus kas bersih, tingkat hunian
-            kamar, dan kontrol pengeluaran operasional Kos Melati Asri.
+            kamar, dan kontrol pengeluaran operasional {propertyName}.
           </p>
         </div>
 

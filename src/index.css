@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
 
@@ -50,4 +52,36 @@
 
   /* Border alias */
   --color-border-line: #e2e8f0;
+}
+
+/* Mode gelap: token warna ditimpa agar semua utilitas (bg-surface, text-ink, dst.) ikut berubah. */
+html.dark {
+  color-scheme: dark;
+  --color-app-bg: #0b1120;
+  --color-surface: #111827;
+  --color-line: #1f2937;
+  --color-border-line: #1f2937;
+  --color-ink: #e5eaf3;
+  --color-muted: #94a3b8;
+  --color-disabled: #64748b;
+
+  --color-surface-container-low: #151d2e;
+  --color-surface-container: #1b2436;
+  --color-surface-container-high: #243049;
+  --color-on-surface-variant: #cbd5e1;
+
+  --color-status-paid-bg: #0b2e1c;
+  --color-status-partial-bg: #33270b;
+  --color-status-unpaid-bg: #1e293b;
+  --color-status-late-bg: #3a1414;
+  --color-status-repair-bg: #381b08;
+}
+
+html.dark .bg-white {
+  background-color: var(--color-surface);
+}
+
+html.dark body {
+  background-color: var(--color-app-bg);
+  color: var(--color-ink);
 }

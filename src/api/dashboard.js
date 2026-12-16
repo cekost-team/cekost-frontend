@@ -1,4 +1,5 @@
 import api from './axios'
+import { getInvoices } from './invoices'
 
 const USE_DUMMY =
   import.meta.env.VITE_USE_DUMMY === 'true' ||
@@ -126,11 +127,6 @@ const dummyTenantSummary = {
     daysLate: 4,
     includes: 'Air Bersih, Sampah & Wi-Fi',
   },
-  bankAccount: {
-    bankName: 'Bank Central Asia (BCA)',
-    accountNumber: '8271 0492 88',
-    accountHolder: 'Bambang Wijaya',
-  },
   lastPayment: {
     amount: 1200000,
     date: '2026-10-01T09:30:00',
@@ -146,7 +142,24 @@ const dummyTenantSummary = {
 export async function getOwnerSummary() {
   if (USE_DUMMY) {
     await wait(400)
-    return dummyOwnerSummary
+    const invoiceResponse = await getInvoices()
+    const invoices = invoiceResponse?.data || []
+    const recentPayments = invoices
+      .flatMap((invoice) =>
+        (invoice.pembayaran || []).map((payment, index) => ({
+          id: `${invoice.id}-payment-${index + 1}`,
+          tenantName: invoice.tenantNama || 'Penghuni',
+          roomNumber: invoice.kamarNomor || '-',
+          roomFloor: invoice.lantai || 1,
+          amount: Number(payment.jumlah) || 0,
+          method: payment.metode || 'Transfer',
+          date: payment.tanggal,
+          status: 'lunas',
+        }))
+      )
+      .sort((first, second) => new Date(second.date) - new Date(first.date))
+      .slice(0, 5)
+    return { ...dummyOwnerSummary, recentPayments }
   }
 
   const res = await api.get('/dashboard/summary')
@@ -159,7 +172,34 @@ export async function getOwnerSummary() {
 export async function getTenantSummary() {
   if (USE_DUMMY) {
     await wait(400)
-    return dummyTenantSummary
+    let ownerPaymentMethods = {
+      bankAccounts: [],
+      qrCode: null,
+      propertyName: '',
+      ownerName: '',
+      ownerPhone: '',
+    }
+    try {
+      const savedProfile = JSON.parse(
+        localStorage.getItem('cekost_dummy_profile') || 'null'
+      )
+      if (savedProfile) {
+        ownerPaymentMethods = {
+          bankAccounts: savedProfile.rekeningPembayaran || [],
+          qrCode: savedProfile.qrisPembayaran || null,
+          propertyName: savedProfile.namaKos || '',
+          ownerName: savedProfile.name || '',
+          ownerPhone: savedProfile.phone || '',
+        }
+      }
+    } catch {
+      throw new Error('Pengaturan metode pembayaran pemilik tidak dapat dibaca.')
+    }
+    return {
+      ...dummyTenantSummary,
+      ...ownerPaymentMethods,
+      paymentMethods: ownerPaymentMethods,
+    }
   }
 
   const res = await api.get('/tenant/dashboard')

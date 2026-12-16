@@ -43,7 +43,7 @@ const EXPENSES_SEED = [
     tanggal: '2026-06-10',
     kategori: 'Air',
     jumlah: 340000,
-    keterangan: 'Tagihan PDAM Kos Melati Asri',
+    keterangan: 'Tagihan PDAM',
   },
   {
     id: 'EXP-2026-06-14',
@@ -73,7 +73,7 @@ const EXPENSES_SEED = [
     tanggal: '2026-07-10',
     kategori: 'Air',
     jumlah: 360000,
-    keterangan: 'Tagihan PDAM Kos Melati Asri',
+    keterangan: 'Tagihan PDAM',
   },
   {
     id: 'EXP-2026-07-18',
@@ -110,7 +110,7 @@ const EXPENSES_SEED = [
     tanggal: '2026-08-11',
     kategori: 'Air',
     jumlah: 350000,
-    keterangan: 'Tagihan PDAM Kos Melati Asri',
+    keterangan: 'Tagihan PDAM',
   },
   {
     id: 'EXP-2026-08-16',
@@ -140,7 +140,7 @@ const EXPENSES_SEED = [
     tanggal: '2026-09-10',
     kategori: 'Air',
     jumlah: 375000,
-    keterangan: 'Tagihan PDAM Kos Melati Asri',
+    keterangan: 'Tagihan PDAM',
   },
   {
     id: 'EXP-2026-09-15',
@@ -177,7 +177,7 @@ const EXPENSES_SEED = [
     tanggal: '2026-10-10',
     kategori: 'Air',
     jumlah: 365000,
-    keterangan: 'Tagihan PDAM Kos Melati Asri',
+    keterangan: 'Tagihan PDAM',
   },
   {
     id: 'EXP-2026-10-17',

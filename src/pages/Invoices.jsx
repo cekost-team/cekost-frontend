@@ -26,6 +26,7 @@ import Button from '../components/Button'
 import Card from '../components/Card'
 import FilterChip from '../components/FilterChip'
 import InvoiceTable from '../components/InvoiceTable'
+import PaymentProofReviewPanel from '../components/PaymentProofReviewPanel'
 import SearchBar from '../components/SearchBar'
 import SummaryCard from '../components/SummaryCard'
 import RealTimeClock from '../components/RealTimeClock'
@@ -66,6 +67,8 @@ export default function Invoices() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const isTenant = user?.role === 'tenant'
+  const propertyName = user?.namaKos || 'Kos Anda'
+  const ownerName = user?.name || 'Pemilik Kos'
 
   const [periode, setPeriode] = useState(getCurrentPeriode)
   const [invoices, setInvoices] = useState([])
@@ -74,11 +77,12 @@ export default function Invoices() {
   const [retryTrigger, setRetryTrigger] = useState(0)
   const [lastUpdated, setLastUpdated] = useState(null)
 
-  // Bank accounts for reminder messages
-  const bankAccounts = [
-    { bankName: 'Bank Central Asia (BCA)', accountNumber: '8271 0492 88', accountHolder: 'Bambang Wijaya' },
-    { bankName: 'Bank Mandiri', accountNumber: '137 000 123 4567', accountHolder: 'Bambang Wijaya' },
-  ]
+  // Bank accounts for reminder messages (from owner profile)
+  const bankAccounts = (user?.rekeningPembayaran || []).map((acc) => ({
+    bankName: acc.bankName,
+    accountNumber: acc.accountNumber,
+    accountHolder: acc.accountHolder || ownerName,
+  }))
 
   // Reminder modal state
   const [reminderModal, setReminderModal] = useState({ isOpen: false, invoice: null, mode: 'single' })
@@ -250,18 +254,19 @@ export default function Invoices() {
   )
   const dueSoonRooms =
     dueSoonInvoices.map((i) => i.kamarNomor).join(' & ') || '-'
+  const totalRoomsCount = new Set(invoices.map((inv) => inv.kamarNomor)).size
 
   return (
     <>
     <div className="flex flex-col w-full gap-6">
       {/* Section 1: Header & Primary Actions */}
-      <section className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1 text-muted text-xs leading-[18px]">
+      <section className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex items-center gap-1 text-muted text-xs leading-[18px] flex-wrap">
             <span>Properti</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Kos Melati Asri</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[240px] truncate">{propertyName}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span className="text-primary-700 font-semibold">
               Kelola Tagihan
             </span>
@@ -275,7 +280,7 @@ export default function Invoices() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0 flex-wrap">
+        <div className="flex flex-wrap items-center gap-3">
           <RealTimeClock size="sm" showSeconds={true} />
           {lastUpdated && (
             <span className="flex items-center gap-1 text-xs text-muted px-2 py-1 bg-surface rounded-lg border border-line">
@@ -304,6 +309,9 @@ export default function Invoices() {
         </div>
       </section>
 
+      {/* Verifikasi Bukti Pembayaran dari Penghuni */}
+      <PaymentProofReviewPanel />
+
       {/* Section 2: Financial Metric Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <SummaryCard
@@ -318,7 +326,9 @@ export default function Invoices() {
                 className="w-4 h-4 text-primary-600 shrink-0"
                 aria-hidden="true"
               />
-              <span>12 Kamar ({invoices.length} Tagihan Aktif)</span>
+              <span>
+                {totalRoomsCount} Kamar ({invoices.length} Tagihan Aktif)
+              </span>
             </span>
           }
         />
@@ -391,11 +401,11 @@ export default function Invoices() {
           }
           className="p-5 border-0 shadow-sm"
           subtext={
-            <span className="mt-3 flex items-center justify-between text-muted text-xs leading-[18px] bg-surface-container-low px-3 py-1.5 rounded-lg">
-              <span className="font-semibold text-ink">
+            <span className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-muted text-xs leading-[18px] bg-surface-container-low px-3 py-1.5 rounded-lg">
+              <span className="font-semibold text-ink min-w-0 truncate">
                 Kamar {dueSoonRooms}
               </span>
-              <span className="text-status-partial text-[11px] leading-4 font-semibold">
+              <span className="text-status-partial text-[11px] leading-4 font-semibold shrink-0">
                 Menunggu Pelunasan
               </span>
             </span>
@@ -405,7 +415,7 @@ export default function Invoices() {
 
       {/* Section 3: Control Bar, Period Navigator & Filter Matrix */}
       <Card padding="md" className="border-0 shadow-sm flex flex-col gap-4 rounded-xl">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           {/* Month Picker Switcher */}
           <div className="flex items-center justify-between sm:justify-start gap-2 bg-surface-container-low p-1 rounded-xl">
             <button
@@ -438,11 +448,11 @@ export default function Invoices() {
           </div>
 
           {/* Search Input */}
-          <div className="flex-1 max-w-md">
+          <div className="w-full min-w-0 flex-1 xl:max-w-md">
             <SearchBar
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cari nomor invoice, nama penyewa, atau kamar..."
+              placeholder="Cari invoice, penyewa, atau kamar..."
             />
           </div>
 
@@ -728,6 +738,8 @@ export default function Invoices() {
       invoices={reminderModal.invoices}
       mode={reminderModal.mode}
       bankAccounts={bankAccounts}
+      propertyName={propertyName}
+      ownerName={ownerName}
       onSend={handleReminderSend}
     />
     </>

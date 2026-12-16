@@ -23,6 +23,7 @@ import RoomCard from '../components/RoomCard'
 import SearchBar from '../components/SearchBar'
 import StatusBadge from '../components/StatusBadge'
 import SummaryCard from '../components/SummaryCard'
+import { useAuth } from '../context/AuthContext'
 
 function FloorHeader({ floor, dotClass, total, occupied, available }) {
   return (
@@ -41,6 +42,8 @@ function FloorHeader({ floor, dotClass, total, occupied, available }) {
 }
 
 export default function Rooms() {
+  const { user } = useAuth()
+  const propertyName = user?.namaKos || 'Kos Anda'
   const navigate = useNavigate()
 
   const [rooms, setRooms] = useState([])
@@ -271,16 +274,16 @@ export default function Rooms() {
           <div className="flex items-center gap-1 text-muted mb-1">
             <span className="text-xs leading-[18px]">Properti</span>
             <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="text-xs leading-[18px] text-primary-600 font-semibold">
-              Kos Melati Asri
+            <span className="text-xs leading-[18px] text-primary-600 font-semibold max-w-[240px] truncate">
+              {propertyName}
             </span>
           </div>
           <h1 className="text-[22px] leading-[30px] text-ink tracking-tight font-bold">
             Kelola Kamar
           </h1>
           <p className="text-sm leading-[22px] text-muted mt-0.5">
-            Pantau ketersediaan, kelola harga sewa, dan data unit kamar Kos
-            Melati Asri
+            Pantau ketersediaan, kelola harga sewa, dan data unit kamar{' '}
+            {propertyName}
           </p>
         </div>
 

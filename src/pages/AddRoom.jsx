@@ -1,6 +1,7 @@
 // AddRoom.jsx — Halaman "Tambah Kamar Baru" sesuai layar Stitch
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 
 // ── Section wrapper ───────────────────────────────────────────────────────────
 function FormSection({ children, icon, iconBg, iconColor, title, subtitle, step }) {
@@ -81,6 +82,8 @@ const INITIAL_SELECTED_FACILITIES = new Set(['AC', 'KM Dalam', 'Kasur Springbed'
 
 export default function AddRoom() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const propertyName = user?.namaKos || 'Kos Anda';
 
   const [nomorKamar, setNomorKamar] = useState('13');
   const [ukuranKamar, setUkuranKamar] = useState('3 x 4');
@@ -130,7 +133,7 @@ export default function AddRoom() {
           <nav className="flex items-center gap-1 text-xs leading-[18px] font-normal text-muted">
             <span className="hover:text-primary-600 cursor-pointer transition-colors">Properti</span>
             <span className="material-symbols-outlined text-[14px]">chevron_right</span>
-            <span className="hover:text-primary-600 cursor-pointer transition-colors">Kos Melati Asri</span>
+            <span className="hover:text-primary-600 cursor-pointer transition-colors">{propertyName}</span>
             <span className="material-symbols-outlined text-[14px]">chevron_right</span>
             <a
               href="#"
@@ -159,7 +162,7 @@ export default function AddRoom() {
             </span>
           </div>
           <p className="text-sm leading-[22px] font-normal text-muted max-w-3xl">
-            Lengkapi data spesifikasi, tarif sewa bulanan, dan fasilitas untuk unit kamar baru di Kos Melati Asri.
+            Lengkapi data spesifikasi, tarif sewa bulanan, dan fasilitas untuk unit kamar baru di {propertyName}.
           </p>
         </div>
       </div>
@@ -483,7 +486,7 @@ export default function AddRoom() {
               iconBg="bg-status-repair-bg"
               iconColor="text-status-repair"
               title="5. Status Kesiapan & Catatan Pengelola"
-              subtitle="Tentukan status awal publikasi kamar dan memo internal Pak Bambang."
+              subtitle="Tentukan status awal publikasi kamar dan memo internal pemilik kos."
               step="Langkah 5/5"
             >
               {/* Status awal */}

@@ -42,6 +42,7 @@ import Input from '../components/Input'
 import StatusBadge from '../components/StatusBadge'
 import Textarea from '../components/Textarea'
 import { formatRupiah } from '../utils/format'
+import { useAuth } from '../context/AuthContext'
 
 const FACILITY_OPTIONS = [
   { val: 'AC', label: 'AC Dingin', icon: Fan, defaultPrice: 150000 },
@@ -133,6 +134,8 @@ function SectionHeader({ icon: Icon, iconBoxClass, title, subtitle, step }) {
 }
 
 export default function RoomForm() {
+  const { user } = useAuth()
+  const propertyName = user?.namaKos || 'Kos Anda'
   const navigate = useNavigate()
   const { id } = useParams()
   const isEdit = Boolean(id)
@@ -689,9 +692,9 @@ export default function RoomForm() {
             className="flex items-center gap-1 text-xs leading-[18px] text-muted flex-wrap"
           >
             <span>Properti</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Kos Melati Asri</span>
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span className="max-w-[240px] truncate">{propertyName}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <Link to="/kamar" className="hover:text-primary-600 transition-colors">
               Kelola Kamar
             </Link>
@@ -724,7 +727,7 @@ export default function RoomForm() {
           </div>
           <p className="text-sm leading-[22px] text-muted max-w-3xl">
             Lengkapi data spesifikasi, tarif sewa bulanan, dan fasilitas untuk
-            unit kamar {isEdit ? 'ini' : 'baru'} di Kos Melati Asri.
+            unit kamar {isEdit ? 'ini' : 'baru'} di {propertyName}.
           </p>
         </div>
       </div>
@@ -1282,7 +1285,7 @@ export default function RoomForm() {
               icon={ClipboardCheck}
               iconBoxClass="bg-status-repair-bg text-status-repair"
               title="5. Status Kesiapan & Catatan Pengelola"
-              subtitle="Tentukan status awal publikasi kamar dan memo internal Pak Bambang."
+              subtitle="Tentukan status awal publikasi kamar dan memo internal pemilik kos."
               step="Langkah 5/5"
             />
 

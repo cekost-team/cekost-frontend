@@ -1,20 +1,40 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   BarChart3,
   Bell,
+  CheckCheck,
   Calendar,
   ChevronsUpDown,
+  CircleCheck,
+  CreditCard,
   DoorOpen,
+  Landmark,
+  Mail,
   LayoutGrid,
   LogOut,
+  Phone,
   ReceiptText,
+  Save,
+  Plus,
+  QrCode,
+  Trash2,
+  Upload,
   User,
   Users,
+  X,
 } from 'lucide-react'
-import cekostLogo from '../assets/cekost-logo.png'
+import cekostLogo from '../assets/cekost-logo-transparent.png'
+import { getToken } from '../api/axios'
+import { getOwnerSummary } from '../api/dashboard'
+import { getRooms } from '../api/rooms'
+import Button from '../components/Button'
+import Input from '../components/Input'
 import SearchBar from '../components/SearchBar'
+import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/AuthContext'
+import { cropQrImage } from '../utils/cropQrImage'
+import { formatRupiah } from '../utils/format'
 
 // Menu per peran. Pemilik melihat semua, penghuni hanya Beranda dan Tagihan.
 const MENU = {
@@ -32,20 +52,239 @@ const MENU = {
 }
 
 const ROLE_LABEL = { owner: 'Pemilik Kos', tenant: 'Penghuni' }
+const SEEN_NOTIFICATIONS_KEY = 'cekost_seen_payments'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+const REALTIME_ENABLED = import.meta.env.VITE_USE_DUMMY !== 'true'
+
+function getSeenPaymentIds(userId) {
+  try {
+    const stored = localStorage.getItem(`${SEEN_NOTIFICATIONS_KEY}_${userId}`)
+    const parsed = stored ? JSON.parse(stored) : []
+    return new Set(Array.isArray(parsed) ? parsed.map(String) : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function formatNotificationDate(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia'
+  return new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+}
 
 export default function MainLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, updateProfile } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
   const [searchQuery, setSearchQuery] = useState('')
   const [currentDate, setCurrentDate] = useState(() => new Date())
+  const [registeredRoomCount, setRegisteredRoomCount] = useState(null)
+  const [recentPayments, setRecentPayments] = useState([])
+  const [notificationError, setNotificationError] = useState('')
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [paymentToast, setPaymentToast] = useState(null)
+  const [seenPaymentIds, setSeenPaymentIds] = useState(
+    () => new Set(user?.id ? getSeenPaymentIds(user.id) : [])
+  )
+  const [profileOpen, setProfileOpen] = useState(false)
+  const [profileForm, setProfileForm] = useState({
+    name: '',
+    propertyName: '',
+    email: '',
+    phone: '',
+    bankAccounts: [],
+    qrCode: null,
+  })
+  const [profileError, setProfileError] = useState('')
+  const [profileSuccess, setProfileSuccess] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [qrProcessing, setQrProcessing] = useState(false)
   const isOwner = user?.role === 'owner' || !user?.role
   const items = MENU[user?.role] ?? MENU.owner
-  const displayName = user?.name || (isOwner ? 'Pak Bambang' : 'Penghuni')
+  const displayName = user?.name?.trim() || (isOwner ? 'Nama pemilik belum tersedia' : 'Penghuni')
+  const propertyName = user?.namaKos?.trim() || 'Nama kos belum diatur'
   const displayRole = ROLE_LABEL[user?.role] || 'Pemilik Kos'
 
   useEffect(() => {
     const interval = setInterval(() => setCurrentDate(new Date()), 60_000)
     return () => clearInterval(interval)
   }, [])
+
+  useEffect(() => {
+    if (!isOwner) return undefined
+
+    let active = true
+    const loadRegisteredRoomCount = async () => {
+      try {
+        const response = await getRooms()
+        const rooms = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.data)
+            ? response.data
+            : null
+        if (active) setRegisteredRoomCount(rooms?.length ?? null)
+      } catch {
+        if (active) setRegisteredRoomCount(null)
+      }
+    }
+
+    loadRegisteredRoomCount()
+    return () => {
+      active = false
+    }
+  }, [isOwner, location.pathname])
+
+  useEffect(() => {
+    if (!isOwner) return undefined
+
+    let active = true
+    const loadRecentPayments = async () => {
+      try {
+        const summary = await getOwnerSummary()
+        if (active) {
+          setRecentPayments(
+            Array.isArray(summary?.recentPayments)
+              ? summary.recentPayments
+              : []
+          )
+          setNotificationError('')
+        }
+      } catch (error) {
+        if (active) {
+          setNotificationError(
+            error?.message || 'Notifikasi pembayaran gagal dimuat.'
+          )
+        }
+      }
+    }
+
+    window.addEventListener('cekost:payment-recorded', loadRecentPayments)
+    loadRecentPayments()
+    const interval = setInterval(loadRecentPayments, 20_000)
+    return () => {
+      active = false
+      window.removeEventListener('cekost:payment-recorded', loadRecentPayments)
+      clearInterval(interval)
+    }
+  }, [isOwner, user?.id])
+
+  // Koneksi real-time (SSE) untuk notifikasi pembayaran masuk dari penghuni.
+  useEffect(() => {
+    if (!isOwner || !REALTIME_ENABLED) return undefined
+    const token = getToken()
+    if (!token) return undefined
+
+    const source = new EventSource(
+      `${API_BASE_URL}/payments/stream?token=${encodeURIComponent(token)}`
+    )
+
+    const handlePayment = (event) => {
+      try {
+        const data = JSON.parse(event.data)
+        setPaymentToast(data)
+        window.dispatchEvent(new Event('cekost:payment-recorded'))
+        window.dispatchEvent(new Event('cekost:payment-proof-submitted'))
+      } catch {
+        /* abaikan payload yang tidak valid */
+      }
+    }
+
+    source.addEventListener('payment', handlePayment)
+    return () => {
+      source.removeEventListener('payment', handlePayment)
+      source.close()
+    }
+  }, [isOwner, user?.id])
+
+  useEffect(() => {
+    if (!paymentToast) return undefined
+    const timer = setTimeout(() => setPaymentToast(null), 7000)
+    return () => clearTimeout(timer)
+  }, [paymentToast])
+
+  const unreadPaymentCount = recentPayments.filter(
+    (payment) => !seenPaymentIds.has(String(payment.id))
+  ).length
+
+  const markPaymentsRead = (ids) => {
+    const nextSeenIds = new Set(seenPaymentIds)
+    ids.forEach((id) => nextSeenIds.add(String(id)))
+    setSeenPaymentIds(nextSeenIds)
+    try {
+      localStorage.setItem(
+        `${SEEN_NOTIFICATIONS_KEY}_${user?.id}`,
+        JSON.stringify(Array.from(nextSeenIds).slice(-100))
+      )
+    } catch {
+      setNotificationError('Status notifikasi tidak dapat disimpan di perangkat ini.')
+    }
+  }
+
+  const openProfileSettings = () => {
+    setProfileForm({
+      name: user?.name || '',
+      propertyName: user?.namaKos || '',
+      email: user?.email || '',
+      phone: user?.phone || '',
+      bankAccounts: Array.isArray(user?.rekeningPembayaran)
+        ? user.rekeningPembayaran.map((account) => ({ ...account }))
+        : [],
+      qrCode: user?.qrisPembayaran || null,
+    })
+    setProfileError('')
+    setProfileSuccess('')
+    setProfileOpen(true)
+  }
+
+  const saveProfile = async (event) => {
+    event.preventDefault()
+    setProfileError('')
+    setProfileSuccess('')
+    setProfileSaving(true)
+
+    try {
+      await updateProfile({
+        nama: profileForm.name.trim(),
+        namaKos: profileForm.propertyName.trim(),
+        email: profileForm.email.trim(),
+        telepon: profileForm.phone.trim(),
+        rekeningPembayaran: profileForm.bankAccounts,
+        qrisPembayaran: profileForm.qrCode,
+      })
+      setProfileSuccess('Profil berhasil diperbarui.')
+    } catch (error) {
+      setProfileError(error?.message || 'Profil gagal diperbarui. Coba lagi.')
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  const handleQrUpload = async (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    setQrProcessing(true)
+    setProfileError('')
+    setProfileSuccess('')
+    try {
+      const qrCode = await cropQrImage(file)
+      setProfileError('')
+      setProfileForm((current) => ({
+        ...current,
+        qrCode,
+      }))
+    } catch (error) {
+      setProfileError(error?.message || 'Gambar QR gagal diproses.')
+    } finally {
+      setQrProcessing(false)
+    }
+  }
 
   return (
     <div className="min-h-screen bg-app-bg text-ink font-sans">
@@ -70,10 +309,12 @@ export default function MainLayout() {
               <div className="bg-surface-container-low rounded-xl p-3 flex items-center justify-between shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
                 <div className="flex flex-col min-w-0">
                   <span className="text-sm leading-[22px] font-semibold text-ink truncate max-w-[140px]">
-                    Kos Melati Asri
+                    {propertyName}
                   </span>
                   <span className="text-xs leading-[18px] text-muted">
-                    12 Kamar Terdaftar
+                    {registeredRoomCount === null
+                      ? 'Jumlah kamar tidak tersedia'
+                      : `${registeredRoomCount} Kamar Terdaftar`}
                   </span>
                 </div>
                 <ChevronsUpDown
@@ -172,21 +413,143 @@ export default function MainLayout() {
               </span>
             </div>
 
+            <ThemeToggle />
+
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`Notifikasi pembayaran${unreadPaymentCount ? `, ${unreadPaymentCount} belum dibaca` : ''}`}
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen((open) => !open)}
+                className="relative min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 p-2 rounded-xl text-muted hover:bg-surface-container-high hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
+              >
+                <Bell className="w-[22px] h-[22px]" aria-hidden="true" />
+                {unreadPaymentCount > 0 && (
+                  <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-error text-white text-[10px] leading-4 font-bold text-center">
+                    {unreadPaymentCount > 9 ? '9+' : unreadPaymentCount}
+                  </span>
+                )}
+              </button>
+
+              {notificationsOpen && (
+                <section
+                  aria-label="Notifikasi pembayaran terbaru"
+                  className="absolute right-0 top-12 z-[60] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+                >
+                  <div className="flex items-start justify-between gap-3 border-b border-line p-4">
+                    <div>
+                      <h2 className="text-sm font-bold text-ink">
+                        Pembayaran terbaru
+                      </h2>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {unreadPaymentCount
+                          ? `${unreadPaymentCount} notifikasi belum dibaca`
+                          : 'Semua notifikasi sudah dibaca'}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        markPaymentsRead(recentPayments.map((payment) => payment.id))
+                      }
+                      disabled={unreadPaymentCount === 0}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-primary-600 hover:bg-primary-50 disabled:cursor-default disabled:text-muted disabled:hover:bg-transparent"
+                    >
+                      <CheckCheck className="h-4 w-4" aria-hidden="true" />
+                      Tandai dibaca
+                    </button>
+                  </div>
+
+                  {notificationError && (
+                    <p role="alert" className="m-3 rounded-lg bg-status-late-bg p-2.5 text-xs text-status-late">
+                      {notificationError}
+                    </p>
+                  )}
+
+                  <div className="max-h-80 overflow-y-auto p-2">
+                    {recentPayments.length === 0 && !notificationError ? (
+                      <div className="px-4 py-8 text-center">
+                        <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600">
+                          <CreditCard className="h-5 w-5" aria-hidden="true" />
+                        </div>
+                        <p className="mt-3 text-sm font-semibold text-ink">
+                          Belum ada pembayaran terbaru
+                        </p>
+                        <p className="mt-1 text-xs text-muted">
+                          Pembayaran penghuni akan muncul di sini.
+                        </p>
+                      </div>
+                    ) : (
+                      recentPayments.map((payment) => {
+                        const unread = !seenPaymentIds.has(String(payment.id))
+                        return (
+                          <button
+                            key={payment.id}
+                            type="button"
+                            onClick={() => {
+                              markPaymentsRead([payment.id])
+                              setNotificationsOpen(false)
+                              navigate('/tagihan')
+                            }}
+                            className={`flex w-full items-start gap-3 rounded-xl p-3 text-left transition-colors hover:bg-app-bg ${
+                              unread ? 'bg-primary-50/70' : ''
+                            }`}
+                          >
+                            <span className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                              unread
+                                ? 'bg-primary-100 text-primary-700'
+                                : 'bg-surface-container text-muted'
+                            }`}>
+                              <CreditCard className="h-4 w-4" aria-hidden="true" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="truncate text-sm font-semibold text-ink">
+                                  {payment.tenantName || 'Penghuni'}
+                                </span>
+                                {unread && (
+                                  <span className="h-2 w-2 shrink-0 rounded-full bg-primary-600" />
+                                )}
+                              </span>
+                              <span className="mt-0.5 block text-xs text-muted">
+                                Kamar {payment.roomNumber || '-'} membayar{' '}
+                                <strong className="font-semibold text-status-paid">
+                                  {formatRupiah(payment.amount || 0)}
+                                </strong>
+                              </span>
+                              <span className="mt-1 block text-[11px] text-disabled">
+                                {payment.method || 'Pembayaran'} · {formatNotificationDate(payment.date)}
+                              </span>
+                            </span>
+                          </button>
+                        )
+                      })
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotificationsOpen(false)
+                      navigate('/tagihan')
+                    }}
+                    className="flex w-full items-center justify-center gap-2 border-t border-line px-4 py-3 text-sm font-semibold text-primary-600 hover:bg-primary-50"
+                  >
+                    Lihat semua tagihan
+                    <ReceiptText className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </section>
+              )}
+            </div>
+
             <button
               type="button"
-              aria-label="Notifikasi"
-              className="relative min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 p-2 rounded-xl text-muted hover:bg-surface-container-high hover:text-ink transition-colors flex items-center justify-center cursor-pointer"
-            >
-              <Bell className="w-[22px] h-[22px]" aria-hidden="true" />
-              <span className="absolute top-2 right-2 w-2 h-2 bg-error rounded-full" />
-            </button>
-
-            <div
-              className="w-8 h-8 rounded-full bg-primary-700 text-on-primary flex items-center justify-center shadow-sm shrink-0"
-              title={`${displayName} • ${displayRole}`}
+              onClick={openProfileSettings}
+              aria-label="Pengaturan profil"
+              title={`${displayName} • Pengaturan profil`}
+              className="w-9 h-9 rounded-full bg-primary-700 text-on-primary flex items-center justify-center shadow-sm shrink-0 transition-transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2"
             >
               <User className="w-[18px] h-[18px]" aria-hidden="true" />
-            </div>
+            </button>
 
             <button
               type="button"
@@ -230,6 +593,356 @@ export default function MainLayout() {
           </NavLink>
         ))}
       </nav>
+
+      {paymentToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 right-4 z-[65] w-[min(22rem,calc(100vw-2rem))] rounded-2xl border border-status-paid/30 bg-surface p-4 shadow-xl lg:bottom-6"
+        >
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-status-paid-bg text-status-paid">
+              <CircleCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-ink">Pembayaran berhasil</p>
+              <p className="mt-0.5 text-xs text-muted">
+                {paymentToast.tenantName || 'Penghuni'} • Kamar{' '}
+                {paymentToast.roomNumber || '-'}
+              </p>
+              <p className="mt-1 text-base font-bold text-status-paid tabular-nums">
+                {formatRupiah(paymentToast.amount || 0)}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setPaymentToast(null)
+                  navigate('/tagihan')
+                }}
+                className="mt-2 text-xs font-semibold text-primary-600 hover:text-primary-700 hover:underline"
+              >
+                Lihat &amp; verifikasi pembayaran
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPaymentToast(null)}
+              aria-label="Tutup notifikasi pembayaran"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface-container"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {profileOpen && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-settings-title"
+            className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-surface shadow-2xl"
+          >
+            <div className="flex items-start justify-between border-b border-line p-5 sm:p-6">
+              <div>
+                <h2
+                  id="profile-settings-title"
+                  className="text-lg font-bold text-ink"
+                >
+                  Pengaturan Profil
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  Perbarui informasi pemilik dan identitas kos Anda.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                aria-label="Tutup pengaturan profil"
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-muted hover:bg-surface-container hover:text-ink"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={saveProfile} className="space-y-4 p-5 sm:p-6">
+              {profileError && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-status-late/30 bg-status-late-bg p-3 text-sm text-status-late"
+                >
+                  {profileError}
+                </p>
+              )}
+              {profileSuccess && (
+                <p
+                  role="status"
+                  className="flex items-center gap-2 rounded-xl bg-status-paid-bg p-3 text-sm font-medium text-status-paid"
+                >
+                  <CircleCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {profileSuccess}
+                </p>
+              )}
+
+              <Input
+                id="profile-owner-name"
+                label="Nama Pemilik"
+                value={profileForm.name}
+                onChange={(event) =>
+                  setProfileForm((current) => ({
+                    ...current,
+                    name: event.target.value,
+                  }))
+                }
+                autoComplete="name"
+                maxLength={80}
+                required
+              />
+              <Input
+                id="profile-property-name"
+                label="Nama Kos"
+                value={profileForm.propertyName}
+                onChange={(event) =>
+                  setProfileForm((current) => ({
+                    ...current,
+                    propertyName: event.target.value,
+                  }))
+                }
+                autoComplete="organization"
+                maxLength={80}
+                required
+              />
+              <Input
+                id="profile-email"
+                label="Email"
+                type="email"
+                value={profileForm.email}
+                onChange={(event) =>
+                  setProfileForm((current) => ({
+                    ...current,
+                    email: event.target.value,
+                  }))
+                }
+                autoComplete="email"
+                required
+                prefix={<Mail className="h-4 w-4" aria-hidden="true" />}
+              />
+              <Input
+                id="profile-phone"
+                label="Nomor WhatsApp"
+                type="tel"
+                value={profileForm.phone}
+                onChange={(event) =>
+                  setProfileForm((current) => ({
+                    ...current,
+                    phone: event.target.value,
+                  }))
+                }
+                autoComplete="tel"
+                prefix={<Phone className="h-4 w-4" aria-hidden="true" />}
+              />
+
+              <div className="space-y-3 border-t border-line pt-4">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <h3 className="text-sm font-bold text-ink">
+                      Metode Pembayaran Penghuni
+                    </h3>
+                    <p className="text-xs text-muted">
+                      Rekening dan QR yang disimpan akan tampil di portal penghuni.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      setProfileForm((current) => ({
+                        ...current,
+                        bankAccounts: [
+                          ...current.bankAccounts,
+                          { bankName: '', accountNumber: '', accountHolder: '' },
+                        ],
+                      }))
+                    }
+                    icon={<Plus className="h-4 w-4" aria-hidden="true" />}
+                    className="self-start sm:self-auto"
+                  >
+                    Tambah rekening
+                  </Button>
+                </div>
+
+                {profileForm.bankAccounts.map((account, index) => (
+                  <div
+                    key={`bank-account-${index}`}
+                    className="rounded-xl border border-line bg-app-bg/60 p-3"
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 text-xs font-semibold text-ink">
+                        <Landmark className="h-4 w-4 text-primary-600" aria-hidden="true" />
+                        Rekening {index + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            bankAccounts: current.bankAccounts.filter(
+                              (_, accountIndex) => accountIndex !== index
+                            ),
+                          }))
+                        }
+                        aria-label={`Hapus rekening ${index + 1}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-status-late hover:bg-status-late-bg"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <div className="grid gap-3 sm:grid-cols-3">
+                      <Input
+                        id={`profile-bank-name-${index}`}
+                        label="Nama Bank"
+                        placeholder="Contoh: BCA"
+                        maxLength={60}
+                        required
+                        value={account.bankName}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            bankAccounts: current.bankAccounts.map((item, accountIndex) =>
+                              accountIndex === index
+                                ? { ...item, bankName: event.target.value }
+                                : item
+                            ),
+                          }))
+                        }
+                      />
+                      <Input
+                        id={`profile-bank-number-${index}`}
+                        label="Nomor Rekening"
+                        placeholder="Nomor rekening"
+                        maxLength={40}
+                        required
+                        value={account.accountNumber}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            bankAccounts: current.bankAccounts.map((item, accountIndex) =>
+                              accountIndex === index
+                                ? { ...item, accountNumber: event.target.value }
+                                : item
+                            ),
+                          }))
+                        }
+                      />
+                      <Input
+                        id={`profile-bank-holder-${index}`}
+                        label="Atas Nama"
+                        placeholder="Nama pemilik rekening"
+                        maxLength={100}
+                        required
+                        value={account.accountHolder}
+                        onChange={(event) =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            bankAccounts: current.bankAccounts.map((item, accountIndex) =>
+                              accountIndex === index
+                                ? { ...item, accountHolder: event.target.value }
+                                : item
+                            ),
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                ))}
+
+                <div className="rounded-xl border border-dashed border-line p-3">
+                  <div className="mb-3 flex items-center gap-2">
+                    <QrCode className="h-4 w-4 text-primary-600" aria-hidden="true" />
+                    <div>
+                      <p className="text-sm font-semibold text-ink">QR pembayaran</p>
+                      <p className="text-xs text-muted">
+                        PNG, JPG, atau WEBP • otomatis dipotong menjadi QR • sumber maksimal 10 MB
+                      </p>
+                    </div>
+                  </div>
+                  {profileForm.qrCode?.imageData && (
+                    <div className="mb-3 flex items-center gap-3 rounded-lg bg-app-bg p-2.5">
+                      <img
+                        src={profileForm.qrCode.imageData}
+                        alt="Pratinjau QR pembayaran"
+                        className="h-20 w-20 rounded-lg border border-line bg-white object-contain p-1"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-ink">
+                          {profileForm.qrCode.name || 'QR pembayaran tersimpan'}
+                        </p>
+                        <p className="text-xs text-status-paid">Siap ditampilkan ke penghuni</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProfileForm((current) => ({
+                            ...current,
+                            qrCode: null,
+                          }))
+                        }
+                        aria-label="Hapus QR pembayaran"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-status-late hover:bg-status-late-bg"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  )}
+                  <label
+                    htmlFor="profile-payment-qr"
+                    className={`inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary-600 bg-surface px-3 text-sm font-semibold text-primary-600 transition-colors ${
+                      qrProcessing ? 'cursor-wait opacity-60' : 'cursor-pointer hover:bg-primary-50'
+                    }`}
+                  >
+                    <Upload className="h-4 w-4" aria-hidden="true" />
+                    {qrProcessing
+                      ? 'Memotong QR...'
+                      : profileForm.qrCode?.imageData
+                        ? 'Ganti gambar QR'
+                        : 'Unggah gambar QR'}
+                  </label>
+                  <input
+                    id="profile-payment-qr"
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    onChange={handleQrUpload}
+                    disabled={qrProcessing}
+                    className="sr-only"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setProfileOpen(false)}
+                  className="w-full sm:w-auto"
+                >
+                  Batal
+                </Button>
+                <Button
+                  type="submit"
+                  loading={profileSaving}
+                  disabled={qrProcessing}
+                  icon={<Save className="h-4 w-4" aria-hidden="true" />}
+                  className="w-full sm:w-auto"
+                >
+                  Simpan Profil
+                </Button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   )
 }

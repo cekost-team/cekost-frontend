@@ -24,6 +24,7 @@ import Input from '../components/Input'
 import Select from '../components/Select'
 import StatusBadge from '../components/StatusBadge'
 import Textarea from '../components/Textarea'
+import { useAuth } from '../context/AuthContext'
 import { formatDate, formatMonthYear, formatRupiah } from '../utils/format'
 
 const PAYMENT_METHODS = [
@@ -33,7 +34,7 @@ const PAYMENT_METHODS = [
     badge: 'Utama',
     badgeClass: 'bg-primary-100 text-primary-700',
     line1: 'Transfer Bank BCA / Mandiri / BRI',
-    line2: 'a.n Bambang Sutrisno',
+    line2: 'Sesuai rekening pemilik kos',
   },
   {
     value: 'tunai',
@@ -103,6 +104,16 @@ function formatPeriodeFull(periode) {
 export default function PaymentForm() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
+
+  const ownerName = user?.name || 'Pemilik Kos'
+  const propertyName = user?.namaKos || 'Kos Anda'
+  const propertyAddress = user?.alamat || ''
+  const paymentMethods = PAYMENT_METHODS.map((method) =>
+    method.value === 'transfer'
+      ? { ...method, line2: `a.n ${ownerName}` }
+      : method
+  )
 
   const nominalRef = useRef(null)
   const tanggalRef = useRef(null)
@@ -374,7 +385,7 @@ export default function PaymentForm() {
         >
           <span>Properti</span>
           <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>Kos Melati Asri</span>
+          <span className="max-w-[240px] truncate">{propertyName}</span>
           <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
           <Link to="/tagihan" className="hover:text-primary-600 transition-colors">
             Kelola Tagihan
@@ -668,7 +679,7 @@ export default function PaymentForm() {
                 role="radiogroup"
                 aria-label="Metode Pembayaran"
               >
-                {PAYMENT_METHODS.map((opt, idx) => {
+                {paymentMethods.map((opt, idx) => {
                   const selected = metode === opt.value
                   return (
                     <label
@@ -920,8 +931,9 @@ export default function PaymentForm() {
                     Digital Receipt
                   </span>
                 </div>
-                <p className="text-xs leading-[18px] text-muted mt-0.5">
-                  Kos Melati Asri • Jl. Kemang Timur No. 42
+                <p className="text-xs leading-[18px] text-muted mt-0.5 break-words">
+                  {propertyName}
+                  {propertyAddress ? ` • ${propertyAddress}` : ''}
                 </p>
               </div>
 
@@ -935,9 +947,9 @@ export default function PaymentForm() {
 
             {/* Metadata Block */}
             <div className="bg-surface-container-low rounded-xl p-3 mb-4 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted">Tagihan Terkait</span>
-                <span className="font-semibold text-primary-700">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-muted shrink-0">Tagihan Terkait</span>
+                <span className="font-semibold text-primary-700 text-right break-all">
                   {invoice.id}
                 </span>
               </div>
@@ -1000,11 +1012,11 @@ export default function PaymentForm() {
               <div className="flex justify-between items-start gap-2">
                 <span className="text-muted">Penerima Sah</span>
                 <div className="text-right">
-                  <span className="font-semibold text-ink block">
-                    Pak Bambang
+                  <span className="font-semibold text-ink block break-words">
+                    {ownerName}
                   </span>
-                  <span className="text-[11px] text-muted">
-                    Pemilik Kos Melati Asri
+                  <span className="text-[11px] text-muted break-words">
+                    Pemilik {propertyName}
                   </span>
                 </div>
               </div>
@@ -1034,7 +1046,7 @@ export default function PaymentForm() {
                 </span>
               </div>
               <p className="text-[11px] leading-relaxed text-ink">
-                Halo {invoice.tenantNama}, pembayaran sewa kamar Kos Melati Asri
+                Halo {invoice.tenantNama}, pembayaran sewa kamar {propertyName}
                 (Kamar {invoice.kamarNomor}) sebesar{' '}
                 {formatRupiah(nominalNum)} untuk periode {periodeLabel} telah
                 kami terima ({resultingStatus === 'lunas' ? 'Lunas' : 'Sebagian'}
@@ -1042,12 +1054,14 @@ export default function PaymentForm() {
               </p>
             </div>
 
-            <div className="flex items-center justify-between pt-2 text-muted text-[11px] leading-4">
-              <div className="flex items-center gap-1">
+            <div className="flex items-center justify-between gap-2 pt-2 text-muted text-[11px] leading-4">
+              <div className="flex items-center gap-1 shrink-0">
                 <ShieldCheck className="w-[18px] h-[18px]" aria-hidden="true" />
                 <span>Dokumen digital CeKost System</span>
               </div>
-              <span className="font-mono">ID: {invoice.id}</span>
+              <span className="font-mono truncate max-w-[45%] text-right" title={invoice.id}>
+                ID: {invoice.id}
+              </span>
             </div>
           </Card>
 
