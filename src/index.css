@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+
+  --color-primary-50: #eff6ff;
+  --color-primary-100: #dbeafe;
+  --color-primary-500: #3b82f6;
+  --color-primary-600: #2563eb;
+  --color-primary-700: #1d4ed8;
+
+  --color-app-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-line: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-disabled: #94a3b8;
+
+  --color-status-paid: #16a34a;
+  --color-status-paid-bg: #dcfce7;
+  --color-status-partial: #d97706;
+  --color-status-partial-bg: #fef3c7;
+  --color-status-unpaid: #475569;
+  --color-status-unpaid-bg: #f1f5f9;
+  --color-status-late: #dc2626;
+  --color-status-late-bg: #fee2e2;
+  --color-status-repair: #ea580c;
+  --color-status-repair-bg: #ffedd5;
+
+  --radius-card: 16px;
+  --radius-control: 12px;
+
+  /* Surface container tokens (from Stitch design system) */
+  --color-surface-container-low: #f2f3ff;
+  --color-surface-container: #eaedff;
+  --color-surface-container-high: #e2e7ff;
+  --color-on-surface-variant: #434655;
+
+  /* Primary action foreground */
+  --color-on-primary: #ffffff;
+
+  /* Secondary palette (used in Tambah Kamar preview badge) */
+  --color-secondary: #006e2d;
+  --color-secondary-fixed: #7ffc97;
+  --color-on-secondary-fixed: #002109;
+
+  /* Error palette */
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+
+  /* Border alias */
+  --color-border-line: #e2e8f0;
+}
+
+/* Mode gelap: token warna ditimpa agar semua utilitas (bg-surface, text-ink, dst.) ikut berubah. */
+html.dark {
+  color-scheme: dark;
+  --color-app-bg: #0b1120;
+  --color-surface: #111827;
+  --color-line: #1f2937;
+  --color-border-line: #1f2937;
+  --color-ink: #e5eaf3;
+  --color-muted: #94a3b8;
+  --color-disabled: #64748b;
+
+  --color-surface-container-low: #151d2e;
+  --color-surface-container: #1b2436;
+  --color-surface-container-high: #243049;
+  --color-on-surface-variant: #cbd5e1;
+
+  --color-status-paid-bg: #0b2e1c;
+  --color-status-partial-bg: #33270b;
+  --color-status-unpaid-bg: #1e293b;
+  --color-status-late-bg: #3a1414;
+  --color-status-repair-bg: #381b08;
+}
+
+html.dark .bg-white:not(.cekost-keep-white) {
+  background-color: var(--color-surface);
+}
+
+html.dark body {
+  background-color: var(--color-app-bg);
+  color: var(--color-ink);
+}
+
+
+/* ---------- Fondasi responsif & poles visual ---------- */
+html {
+  scroll-behavior: smooth;
+}
+html,
+body {
+  overflow-x: clip;
+}
+body {
+  background-color: var(--color-app-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+::selection {
+  background: var(--color-primary-100);
+  color: var(--color-primary-700);
+}
+:focus-visible {
+  outline: 2px solid var(--color-primary-500);
+  outline-offset: 2px;
+}
+/* Angka uang selalu rata (tabular) di tabel dan kartu ringkasan */
+table,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+/* Animasi masuk halaman yang halus, tanpa mengganggu reduced-motion */
+@keyframes cekost-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cekost-page-in {
+  animation: cekost-page-in 240ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .cekost-page-in {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Input 16px di mobile mencegah auto-zoom iOS saat fokus */
+@media (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
