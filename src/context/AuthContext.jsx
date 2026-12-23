@@ -3,6 +3,7 @@ import { AuthContext } from "./auth-context";
 import {
   login as loginApi,
   register as registerApi,
+  verifyOtp as verifyOtpApi,
   getMe,
   updateProfile as updateProfileApi,
 } from "../api/auth";
@@ -45,10 +46,19 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async (payload) => {
-    const { token, user: registeredUser } = await registerApi(payload);
+    const result = await registerApi(payload);
+    if (result?.token) {
+      setToken(result.token);
+      setUser(result.user);
+    }
+    return result;
+  }, []);
+
+  const verifyOtp = useCallback(async (email, code) => {
+    const { token, user: verifiedUser } = await verifyOtpApi(email, code);
     setToken(token);
-    setUser(registeredUser);
-    return registeredUser;
+    setUser(verifiedUser);
+    return verifiedUser;
   }, []);
 
   const updateProfile = useCallback(async (payload) => {
@@ -63,7 +73,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, verifyOtp, updateProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

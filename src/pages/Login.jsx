@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowRight,
   BadgeCheck,
@@ -15,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { login as apiLogin } from '../api/auth'
+import { login as apiLogin, resendOtp } from '../api/auth'
 import { USE_DUMMY } from '../api/mode'
 import cekostLogo from '../assets/cekost-logo-transparent.png'
 import Button from '../components/Button'
@@ -41,6 +41,26 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [infoNotice, setInfoNotice] = useState('')
+  const [otpEmail, setOtpEmail] = useState('')
+  const [otpCode, setOtpCode] = useState('')
+  const [resendIn, setResendIn] = useState(0)
+
+  useEffect(() => {
+    if (resendIn <= 0) return undefined
+    const timer = setTimeout(() => setResendIn((value) => value - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [resendIn])
+
+  const handleResendOtp = async () => {
+    setErrorMessage('')
+    try {
+      const result = await resendOtp(otpEmail)
+      setInfoNotice(result?.message || 'Kode OTP baru telah dikirim.')
+      setResendIn(60)
+    } catch (err) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Gagal mengirim ulang kode OTP.')
+    }
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -55,8 +75,10 @@ export default function Login() {
     setLoading(true)
 
     try {
-      if (isRegistering) {
-        await auth.register({
+      if (otpEmail) {
+        await auth.verifyOtp(otpEmail, otpCode.trim())
+      } else if (isRegistering) {
+        const result = await auth.register({
           nama: fullName.trim(),
           namaKos: propertyName.trim(),
           email: email.trim(),
@@ -64,6 +86,16 @@ export default function Login() {
           password,
           role: 'owner',
         })
+        if (result?.needsOtp) {
+          setOtpEmail(result.email)
+          setResendIn(60)
+          setInfoNotice(
+            result.mailWarning
+              ? 'Akun dibuat, tetapi email OTP belum terkirim. Periksa konfigurasi SMTP server, lalu kirim ulang kode.'
+              : `Kode OTP 6 digit telah dikirim ke ${result.email}. Berlaku 10 menit.`
+          )
+          return
+        }
       } else if (typeof auth?.login === 'function') {
         await auth.login(email, password, activeRole, rememberMe)
       } else {
@@ -77,6 +109,11 @@ export default function Login() {
         location.state?.from?.pathname || location.state?.from || '/'
       navigate(targetDestination, { replace: true })
     } catch (err) {
+      if (err?.response?.data?.data?.needsOtp) {
+        setOtpEmail(err.response.data.data.email)
+        setInfoNotice('Email belum terverifikasi. Masukkan kode OTP dari email kamu, atau kirim ulang kode.')
+        return
+      }
       setErrorMessage(
         err?.message ||
           'Email atau kata sandi salah. Periksa kembali dan coba lagi.'
@@ -319,7 +356,44 @@ export default function Login() {
                 </div>}
 
                 {/* Form Input Fields */}
+                {otpEmail ? (
                 <form onSubmit={handleSubmit} className="space-y-4">
+                  <div>
+                    <label htmlFor="otp-input" className="block text-sm font-semibold text-ink mb-1.5">
+                      Kode OTP dari Email
+                    </label>
+                    <input
+                      id="otp-input"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
+                      placeholder="------"
+                      className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-center text-2xl font-bold tracking-[0.5em] text-ink outline-none focus:border-primary-500"
+                    />
+                    <p className="mt-2 text-xs text-muted">
+                      Dikirim ke {otpEmail}. Periksa juga folder Spam/Promosi.
+                    </p>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={loading || otpCode.length !== 6}
+                    className="w-full rounded-xl bg-primary-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
+                  >
+                    {loading ? 'Memverifikasi...' : 'Verifikasi & Masuk'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResendOtp}
+                    disabled={resendIn > 0}
+                    className="w-full text-sm font-semibold text-primary-600 disabled:text-muted"
+                  >
+                    {resendIn > 0 ? `Kirim ulang kode (${resendIn} detik)` : 'Kirim ulang kode OTP'}
+                  </button>
+                </form>
+              ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
                   {errorMessage && (
                     <div
                       role="alert"
@@ -593,6 +667,7 @@ export default function Login() {
                     </p>
                   )}
                 </form>
+              )}
               </div>
 
               {/* Card Footer Links */}

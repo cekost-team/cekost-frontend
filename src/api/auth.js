@@ -62,6 +62,21 @@ export async function register(payload) {
   return res.data.data;
 }
 
+export async function verifyOtp(email, code) {
+  if (USE_DUMMY) {
+    await wait(400);
+    return { token: "dummy-token-owner", user: { id: "u-baru", name: "Pemilik", email, role: "owner" } };
+  }
+  const res = await api.post("/auth/verify-otp", { email, code });
+  return res.data.data;
+}
+
+export async function resendOtp(email) {
+  if (USE_DUMMY) { await wait(400); return { message: "Kode OTP baru telah dikirim." }; }
+  const res = await api.post("/auth/resend-otp", { email });
+  return res.data;
+}
+
 // GET /auth/me -> data pengguna dari token yang tersimpan
 export async function getMe() {
   if (USE_DUMMY) {
