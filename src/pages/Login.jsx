@@ -9,7 +9,6 @@ import {
   Mail,
   Phone,
   Smartphone,
-  Star,
   User,
   Wallet,
 } from 'lucide-react'
@@ -179,42 +178,6 @@ export default function Login() {
                       Penghuni menerima bukti pembayaran resmi ber-QR Code untuk
                       arsip langsung.
                     </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Testimonial Quote */}
-              <div className="relative z-10 pt-3">
-                <div className="p-4 rounded-xl bg-surface/10 backdrop-blur-md">
-                  <div
-                    className="flex items-center gap-1 text-secondary-fixed mb-1"
-                    aria-label="Rating 5 dari 5 bintang"
-                  >
-                    {[0, 1, 2, 3, 4].map((idx) => (
-                      <Star
-                        key={idx}
-                        className="w-[18px] h-[18px] fill-current"
-                        aria-hidden="true"
-                      />
-                    ))}
-                  </div>
-                  <p className="text-sm leading-[22px] italic text-on-primary/95">
-                    &ldquo;CeKost memudahkan penagihan sewa bulanan dan
-                    transparansi catatan kuitansi digital secara otomatis. Waktu
-                    penagihan terpangkas hingga 80%.&rdquo;
-                  </p>
-                  <div className="mt-3 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-surface text-primary-600 text-lg leading-[26px] font-semibold flex items-center justify-center shadow-sm shrink-0">
-                      H
-                    </div>
-                    <div>
-                      <p className="text-sm leading-[22px] font-semibold text-on-primary">
-                        Hj. Rachmat Setiadi
-                      </p>
-                      <p className="text-xs leading-[18px] text-primary-100/75 mt-0.5">
-                        Pemilik Kos Griya Asri • 34 Kamar
-                      </p>
-                    </div>
                   </div>
                 </div>
               </div>
