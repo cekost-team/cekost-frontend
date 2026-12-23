@@ -165,8 +165,8 @@ export default function Login() {
               </div>
 
               {/* Highlights Key Features */}
-              <div className="relative z-10 my-4 space-y-2.5 [@media(max-height:700px)]:hidden">
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+              <div className="relative z-10 mt-4 space-y-2">
+                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Smartphone
                       className="w-[22px] h-[22px] text-on-primary"
@@ -184,7 +184,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Wallet
                       className="w-[22px] h-[22px] text-on-primary"
@@ -202,7 +202,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <BadgeCheck
                       className="w-[22px] h-[22px] text-on-primary"
@@ -219,7 +219,7 @@ export default function Login() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <ScanLine
                       className="w-[22px] h-[22px] text-on-primary"
@@ -237,7 +237,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Users
                       className="w-[22px] h-[22px] text-on-primary"
