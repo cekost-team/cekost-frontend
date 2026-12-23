@@ -143,7 +143,7 @@ export default function Login() {
               />
 
               {/* Top Header Brand & Badge */}
-              <div className="relative z-10 space-y-4">
+              <div className="relative z-10 space-y-2.5">
                 <div className="inline-flex items-center gap-2 px-3 py-1 bg-surface/15 backdrop-blur-md rounded-full text-on-primary">
                   <span className="w-2 h-2 rounded-full bg-secondary-fixed animate-pulse" />
                   <span className="text-[11px] leading-4 font-semibold tracking-wide uppercase">
@@ -152,7 +152,7 @@ export default function Login() {
                 </div>
 
                 <div>
-                  <h2 className="text-[28px] leading-[36px] font-bold text-on-primary tracking-tight">
+                  <h2 className="text-[24px] leading-[30px] font-bold text-on-primary tracking-tight">
                     Otomatisasi Kos,
                     <br />
                     Bebas Ribet Tagihan.
@@ -165,9 +165,9 @@ export default function Login() {
               </div>
 
               {/* Highlights Key Features */}
-              <div className="relative z-10 mt-4 space-y-2">
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
-                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+              <div className="relative z-10 mt-3 space-y-1.5">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Smartphone
                       className="w-[22px] h-[22px] text-on-primary"
                       aria-hidden="true"
@@ -184,8 +184,8 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
-                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Wallet
                       className="w-[22px] h-[22px] text-on-primary"
                       aria-hidden="true"
@@ -202,8 +202,8 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
-                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <BadgeCheck
                       className="w-[22px] h-[22px] text-on-primary"
                       aria-hidden="true"
@@ -219,8 +219,8 @@ export default function Login() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
-                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <ScanLine
                       className="w-[22px] h-[22px] text-on-primary"
                       aria-hidden="true"
@@ -237,8 +237,8 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 p-2.5 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
-                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Users
                       className="w-[22px] h-[22px] text-on-primary"
                       aria-hidden="true"
