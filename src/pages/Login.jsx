@@ -86,15 +86,15 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
-      <main className="w-full flex-1 flex flex-col items-center justify-center p-4 md:p-8">
-        <div className="flex flex-col w-full max-w-6xl mx-auto my-auto py-5">
+    <div className="h-dvh overflow-hidden bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
+      <main className="w-full flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-4">
+        <div className="flex flex-col w-full max-w-6xl mx-auto h-full min-h-0">
           <Card
             padding="none"
-            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 min-h-[640px]"
+            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 h-full min-h-0 overflow-hidden"
           >
             {/* Sisi Kiri: Branding & Showcase Fitur SaaS CeKost (Desktop >= 1024px) */}
-            <div className="hidden lg:flex lg:col-span-5 bg-primary-600 text-on-primary p-8 flex-col justify-between relative overflow-hidden">
+            <div className="hidden lg:flex lg:col-span-5 bg-primary-600 text-on-primary p-6 flex-col justify-between relative overflow-hidden">
               <div
                 className="absolute -right-20 -bottom-20 w-80 h-80 bg-primary-700/40 rounded-full blur-3xl pointer-events-none"
                 aria-hidden="true"
@@ -127,7 +127,7 @@ export default function Login() {
               </div>
 
               {/* Highlights Key Features */}
-              <div className="relative z-10 my-6 space-y-3">
+              <div className="relative z-10 my-4 space-y-2.5 [@media(max-height:700px)]:hidden">
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Smartphone
@@ -221,7 +221,7 @@ export default function Login() {
             </div>
 
             {/* Sisi Kanan: Formulir Autentikasi Terpadu */}
-            <div className="col-span-1 lg:col-span-7 p-5 sm:p-6 md:p-8 flex flex-col justify-between bg-surface">
+            <div className="col-span-1 lg:col-span-7 p-5 sm:p-6 md:p-7 flex flex-col justify-center bg-surface overflow-y-auto">
               <div className="max-w-md w-full mx-auto">
                 {/* Header Logo & Identity */}
                 <div className="flex items-center justify-center gap-3 mb-5">
@@ -628,9 +628,9 @@ export default function Login() {
         </div>
       </main>
 
-      <footer className="w-full py-4 text-center">
+      <footer className="w-full py-2 text-center shrink-0">
         <p className="text-xs leading-[18px] text-muted">
-          &copy; 2025 CeKost. Kelola kos &amp; tagihan lebih praktis.
+          &copy; {new Date().getFullYear()} CeKost. Kelola kos &amp; tagihan lebih praktis.
         </p>
       </footer>
     </div>

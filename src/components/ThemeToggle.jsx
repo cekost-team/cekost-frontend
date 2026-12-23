@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
-const THEME_KEY = 'cekost_theme_v2'
+const THEME_KEY = 'cekost_theme_v3'
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light'
