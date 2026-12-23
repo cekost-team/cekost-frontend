@@ -8,7 +8,9 @@ import {
   KeyRound,
   Mail,
   Phone,
+  ScanLine,
   Smartphone,
+  Users,
   User,
   Wallet,
 } from 'lucide-react'
@@ -125,36 +127,6 @@ export default function Login() {
                 </div>
               </div>
 
-              {/* Ilustrasi ringkasan dashboard */}
-              <div className="relative z-10 my-4 rounded-xl bg-surface/10 backdrop-blur-md p-4 [@media(max-height:700px)]:hidden">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-100/80">
-                    Ringkasan Bulan Ini
-                  </p>
-                  <span className="text-[11px] text-primary-100/60">Ilustrasi</span>
-                </div>
-                <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-                  <div>
-                    <p className="text-lg font-bold text-on-primary">92%</p>
-                    <p className="text-[11px] leading-4 text-primary-100/75">Kamar Terisi</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold text-on-primary">Rp18,4 jt</p>
-                    <p className="text-[11px] leading-4 text-primary-100/75">Pemasukan</p>
-                  </div>
-                  <div>
-                    <p className="text-lg font-bold text-on-primary">3</p>
-                    <p className="text-[11px] leading-4 text-primary-100/75">Tagihan Menunggu</p>
-                  </div>
-                </div>
-                <div className="mt-3 h-2 rounded-full bg-surface/20 overflow-hidden">
-                  <div className="h-full w-[92%] rounded-full bg-secondary-fixed" />
-                </div>
-                <p className="mt-2 text-[11px] leading-4 text-primary-100/70">
-                  Okupansi, pemasukan, dan tagihan terpantau dalam satu layar.
-                </p>
-              </div>
-
               {/* Highlights Key Features */}
               <div className="relative z-10 my-4 space-y-2.5 [@media(max-height:700px)]:hidden">
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
@@ -207,6 +179,41 @@ export default function Login() {
                     <p className="text-xs leading-[18px] text-primary-100/80">
                       Penghuni menerima bukti pembayaran resmi ber-QR Code untuk
                       arsip langsung.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                    <ScanLine
+                      className="w-[22px] h-[22px] text-on-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div>
+                    <h4 className="text-sm leading-[22px] font-semibold text-on-primary">
+                      Verifikasi Bukti Otomatis
+                    </h4>
+                    <p className="text-xs leading-[18px] text-primary-100/80">
+                      Bukti transfer penghuni terbaca sistem dan tinggal
+                      disetujui pemilik dalam sekali klik.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                  <div className="w-10 h-10 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
+                    <Users
+                      className="w-[22px] h-[22px] text-on-primary"
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div>
+                    <h4 className="text-sm leading-[22px] font-semibold text-on-primary">
+                      Portal Penghuni Mandiri
+                    </h4>
+                    <p className="text-xs leading-[18px] text-primary-100/80">
+                      Penghuni melihat tagihan, mengunggah bukti bayar, dan
+                      mengunduh kuitansi dari akunnya sendiri.
                     </p>
                   </div>
                 </div>
