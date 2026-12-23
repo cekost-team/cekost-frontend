@@ -1,3 +1,4 @@
+import { showToast } from '../utils/toast'
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -131,6 +132,7 @@ export default function Rooms() {
     link.download = 'data-kamar-cekost.csv'
     link.click()
     URL.revokeObjectURL(url)
+    showToast('Data unit kamar berhasil diunduh (CSV).')
   }
 
   const totalCount = rooms.length

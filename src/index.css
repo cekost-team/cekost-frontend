@@ -65,10 +65,19 @@ html.dark {
   --color-muted: #94a3b8;
   --color-disabled: #64748b;
 
+  /* Latar aksen terang harus ikut gelap, kalau tidak kartu terpilih tetap putih
+     sementara teksnya sudah terang sehingga tidak terbaca. */
+  --color-primary-50: #172554;
+  --color-primary-100: #1e3a8a;
+
   --color-surface-container-low: #151d2e;
   --color-surface-container: #1b2436;
   --color-surface-container-high: #243049;
   --color-on-surface-variant: #cbd5e1;
+
+  /* Hijau muda secondary-fixed juga digelapkan agar tidak menyilaukan. */
+  --color-secondary-fixed: #14532d;
+  --color-on-secondary-fixed: #bbf7d0;
 
   --color-status-paid-bg: #0b2e1c;
   --color-status-partial-bg: #33270b;
@@ -81,9 +90,105 @@ html.dark .bg-white:not(.cekost-keep-white) {
   background-color: var(--color-surface);
 }
 
+/* Teks aksen di mode gelap: token primary-600/700 dan warna status dirancang
+   untuk latar terang, jadi di atas latar gelap kontrasnya jatuh (biru tua di
+   atas biru gelap, hijau tua di atas hijau gelap). Hanya warna TEKS yang
+   diterangkan; latar tombol bg-primary-600/bg-secondary tidak berubah,
+   jadi tombol utama tetap biru/hijau dengan teks putih.
+   text-primary-100 juga dikembalikan terang karena dipakai sebagai teks
+   muda di panel biru halaman login, bukan sebagai latar. */
+html.dark .text-primary-600,
+html.dark .text-primary-700 {
+  color: #93c5fd;
+}
+html.dark .hover\:text-primary-600:hover,
+html.dark .hover\:text-primary-700:hover,
+html.dark .group:hover .group-hover\:text-primary-600 {
+  color: #bfdbfe;
+}
+html.dark .text-primary-100,
+html.dark [class*="text-primary-100/"] {
+  color: rgb(219 234 254 / 0.88);
+}
+html.dark .text-status-paid,
+html.dark .text-secondary {
+  color: #4ade80;
+}
+html.dark .text-status-partial {
+  color: #fbbf24;
+}
+html.dark .text-status-unpaid {
+  color: #cbd5e1;
+}
+html.dark .text-status-late,
+html.dark .hover\:text-status-late:hover,
+html.dark .group:hover .group-hover\:text-status-late {
+  color: #f87171;
+}
+html.dark .text-status-repair {
+  color: #fb923c;
+}
+html.dark ::selection {
+  background: #1e3a8a;
+  color: #dbeafe;
+}
+
 html.dark body {
   background-color: var(--color-app-bg);
   color: var(--color-ink);
+}
+
+/* Overlay modal memakai bg-ink/50 (dan bg-ink/40 di MainLayout). Di mode
+   gelap token ink berubah jadi terang untuk teks, jadi overlay-nya ikut
+   jadi putih susu menutupi seluruh layar. Kembalikan jadi hitam pekat
+   transparan seperti maksud awalnya. */
+html.dark .bg-ink\/50 {
+  background-color: rgb(2 6 23 / 0.65);
+}
+html.dark .bg-ink\/40 {
+  background-color: rgb(2 6 23 / 0.55);
+}
+
+/* Panel kaca di halaman login (dan badge harga di chip terpilih) memakai
+   bg-surface/10-20 dengan maksud putih transparan di atas panel biru.
+   Token surface di mode gelap jadi gelap, jadi kacanya ikut menghitam.
+   Kembalikan ke putih transparan; bg-surface/80 ke atas tidak disentuh
+   karena itu memang latar kartu/bar yang harus gelap. */
+html.dark .bg-surface\/10 {
+  background-color: rgb(255 255 255 / 0.1);
+}
+html.dark .bg-surface\/15,
+html.dark .hover\:bg-surface\/15:hover {
+  background-color: rgb(255 255 255 / 0.15);
+}
+html.dark .bg-surface\/20 {
+  background-color: rgb(255 255 255 / 0.2);
+}
+
+/* Bintang rating login memakai text-secondary-fixed; token itu digelapkan
+   untuk latar badge, jadi bintangnya tenggelam di panel biru. */
+html.dark .text-secondary-fixed {
+  color: #7ffc97;
+}
+
+/* Pemisah titik memakai text-line; warna garis di mode gelap terlalu
+   gelap untuk teks. */
+html.dark .text-line {
+  color: var(--color-muted);
+}
+
+/* Label grafik SVG memakai fill primary-600 yang tidak ikut aturan teks
+   di atas, jadi biru tuanya tenggelam di kartu gelap. */
+html.dark svg text[fill="var(--color-primary-600)"] {
+  fill: #93c5fd;
+}
+
+/* Autofill browser jangan memutihkan kolom isian di mode gelap. */
+html.dark input:-webkit-autofill,
+html.dark input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--color-surface-container-low) inset;
+  caret-color: var(--color-ink);
 }
 
 

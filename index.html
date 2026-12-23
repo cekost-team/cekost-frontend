@@ -16,11 +16,9 @@
     <script>
       (function () {
         try {
-          var stored = localStorage.getItem('cekost_theme');
-          var dark =
-            stored === 'dark' ||
-            (!stored &&
-              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var stored = localStorage.getItem('cekost_theme_v2');
+          // Default selalu terang; gelap hanya bila pengguna memilihnya sendiri.
+          var dark = stored === 'dark';
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();

@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
 
-const THEME_KEY = 'cekost_theme'
+const THEME_KEY = 'cekost_theme_v2'
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'light'
   const stored = window.localStorage.getItem(THEME_KEY)
   if (stored === 'dark' || stored === 'light') return stored
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light'
+  // Default selalu terang; gelap hanya bila pengguna memilihnya sendiri.
+  return 'light'
 }
 
 export default function ThemeToggle({ className = '' }) {

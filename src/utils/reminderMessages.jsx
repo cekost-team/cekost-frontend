@@ -62,14 +62,14 @@ export default function ReminderPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-ink/50 p-0 pt-10 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau pesan pengingat"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl sm:rounded-3xl"
+        className="flex max-h-[calc(100dvh-2.5rem)] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl bg-surface shadow-xl sm:max-h-[92dvh] sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line p-4">

@@ -1,3 +1,4 @@
+import { showToast } from '../utils/toast'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -273,13 +274,14 @@ export default function Reports() {
 
   function handleExportReport() {
     const rows = [['Laporan','Nilai'], ['Periode', periodKey], ['Pemasukan', summary?.totalPemasukan || 0], ['Pengeluaran', summary?.totalPengeluaran || 0], ['Laba Bersih', summary?.netProfit || 0], ['Okupansi (%)', summary?.occupancyPct || 0]]
-    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(',')).join('\n')
-    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    const csv = rows.map((row) => row.map((value) => `"${String(value ?? '').replaceAll('"', '""')}"`).join(';')).join('\r\n')
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `laporan-cekost-${periodKey}.csv`
     link.click()
     URL.revokeObjectURL(url)
+    showToast('Laporan berhasil diunduh (CSV).')
   }
 
   function handleDownloadCsv() {

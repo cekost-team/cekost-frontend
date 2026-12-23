@@ -437,7 +437,7 @@ export default function TenantForm() {
                   const selectedRoom = rooms.find((r) => r.id === newRoomId)
                   if (selectedRoom) {
                     setSelectedRoomDetails(selectedRoom)
-                    setHargaSewa(Number(selectedRoom.harga) || 0)
+                    setHargaSewa(Number(selectedRoom.harga ?? selectedRoom.hargaDasar) || 0)
                   }
                 }}
                 error={errors.roomId}

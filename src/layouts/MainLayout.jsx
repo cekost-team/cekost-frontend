@@ -96,6 +96,12 @@ export default function MainLayout() {
     () => new Set(user?.id ? getSeenPaymentIds(user.id) : [])
   )
   const [profileOpen, setProfileOpen] = useState(false)
+  const [toast, setToast] = useState('')
+  useEffect(() => {
+    const onToast = (e) => { setToast(e.detail); setTimeout(() => setToast(''), 4000) }
+    window.addEventListener('cekost-toast', onToast)
+    return () => window.removeEventListener('cekost-toast', onToast)
+  }, [])
   const [profileForm, setProfileForm] = useState({
     name: '',
     propertyName: '',
@@ -121,7 +127,7 @@ export default function MainLayout() {
     }
     let ignore = false
     const timer = setTimeout(async () => {
-      const query = searchQuery.trim().toLowerCase()
+      const query = searchQuery.trim().toLowerCase().replace(/^(kamar|tagihan|penghuni)\s+/, '')
       try {
         const period = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`
         const [tenantsRes, roomsRes, invoicesRes] = await Promise.allSettled([
@@ -137,7 +143,7 @@ export default function MainLayout() {
             .slice(0, 4)
             .map((t) => ({ key: `tenant-${t.id}`, label: t.nama, detail: `Penghuni · Kamar ${t.kamarNomor}`, to: '/penghuni' })),
           ...list(roomsRes)
-            .filter((r) => `${r.nomor} ${r.tipe} ${r.penghuni || ''}`.toLowerCase().includes(query))
+            .filter((r) => `kamar ${r.nomor} ${r.nomor} ${String(r.nomor).replace(/^0+/, '')} ${r.tipe} ${r.penghuni || ''}`.toLowerCase().includes(query))
             .slice(0, 4)
             .map((r) => ({ key: `room-${r.id}`, label: `Kamar ${r.nomor}`, detail: `${r.tipe} · ${r.status}`, to: '/kamar' })),
           ...list(invoicesRes)
@@ -423,6 +429,12 @@ export default function MainLayout() {
         </div>
       </aside>
 
+      {toast && (
+        <div role="status" className="fixed bottom-24 left-1/2 z-[80] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-xl bg-ink px-4 py-3 text-center text-sm font-semibold text-surface shadow-xl lg:bottom-8">
+          {toast}
+        </div>
+      )}
+
       {/* Kolom Kanan: Header Atas + Konten */}
       <div className="lg:pl-64">
         <header className="sticky top-0 z-40 flex h-16 items-center justify-between bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] px-4 lg:px-8">
@@ -510,7 +522,7 @@ export default function MainLayout() {
               {notificationsOpen && (
                 <section
                   aria-label="Notifikasi pembayaran terbaru"
-                  className="absolute right-0 top-12 z-[60] w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-surface shadow-xl"
+                  className="fixed inset-x-4 top-[4.5rem] z-[60] overflow-hidden rounded-2xl border border-line bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[22rem]"
                 >
                   <div className="flex items-start justify-between gap-3 border-b border-line p-4">
                     <div>

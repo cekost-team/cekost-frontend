@@ -310,7 +310,7 @@ export default function PaymentProofReviewPanel() {
             event.preventDefault()
             handleReview(rejectionProof, 'reject')
           }}
-          className="w-full max-w-md space-y-4 rounded-2xl bg-white cekost-keep-white p-5 shadow-xl"
+          className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-5 shadow-xl"
         >
           <div>
             <h2 id="reject-proof-title" className="text-lg font-bold text-ink">Tolak bukti pembayaran</h2>

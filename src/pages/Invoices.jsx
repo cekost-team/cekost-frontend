@@ -33,6 +33,7 @@ import { useAuth } from '../context/auth-context'
 import { formatMonthYear, formatRupiah } from '../utils/format'
 import TenantInvoices from './tenant/TenantInvoices'
 import ReminderPreviewModal from '../utils/reminderMessages'
+import { showToast } from '../utils/toast'
 import { openWhatsApp } from '../utils/whatsapp'
 import { printDocument } from '../utils/printDocument'
 
@@ -149,12 +150,13 @@ export default function Invoices() {
     link.download = `rekap-tagihan-${periode}.csv`
     link.click()
     URL.revokeObjectURL(url)
+    showToast('Rekap tagihan berhasil diunduh (CSV).')
   }
 
   const handleNewPayment = () => {
-    const openInvoice = filteredInvoices.find((invoice) => invoice.status !== 'lunas')
+    const openInvoice = invoices.find((invoice) => invoice.status !== 'lunas')
     if (openInvoice) navigate(`/tagihan/${openInvoice.id}/bayar`)
-    else setNotice('Tidak ada tagihan yang perlu dibayar pada periode ini.')
+    else showToast('Tidak ada tagihan yang belum lunas pada periode ini. Tambahkan penghuni atau buat tagihan terlebih dahulu.')
   }
 
   const handleSendReminder = (invoice) => {
