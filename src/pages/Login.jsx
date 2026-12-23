@@ -125,6 +125,36 @@ export default function Login() {
                 </div>
               </div>
 
+              {/* Ilustrasi ringkasan dashboard */}
+              <div className="relative z-10 my-4 rounded-xl bg-surface/10 backdrop-blur-md p-4 [@media(max-height:700px)]:hidden">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-primary-100/80">
+                    Ringkasan Bulan Ini
+                  </p>
+                  <span className="text-[11px] text-primary-100/60">Ilustrasi</span>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <p className="text-lg font-bold text-on-primary">92%</p>
+                    <p className="text-[11px] leading-4 text-primary-100/75">Kamar Terisi</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-on-primary">Rp18,4 jt</p>
+                    <p className="text-[11px] leading-4 text-primary-100/75">Pemasukan</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-bold text-on-primary">3</p>
+                    <p className="text-[11px] leading-4 text-primary-100/75">Tagihan Menunggu</p>
+                  </div>
+                </div>
+                <div className="mt-3 h-2 rounded-full bg-surface/20 overflow-hidden">
+                  <div className="h-full w-[92%] rounded-full bg-secondary-fixed" />
+                </div>
+                <p className="mt-2 text-[11px] leading-4 text-primary-100/70">
+                  Okupansi, pemasukan, dan tagihan terpantau dalam satu layar.
+                </p>
+              </div>
+
               {/* Highlights Key Features */}
               <div className="relative z-10 my-4 space-y-2.5 [@media(max-height:700px)]:hidden">
                 <div className="flex items-start gap-3 p-3 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
