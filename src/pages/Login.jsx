@@ -15,7 +15,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { login as apiLogin, resendOtp } from '../api/auth'
+import { forgotPassword, login as apiLogin, resendOtp, resetPassword } from '../api/auth'
 import { USE_DUMMY } from '../api/mode'
 import cekostLogo from '../assets/cekost-logo-transparent.png'
 import Button from '../components/Button'
@@ -44,6 +44,8 @@ export default function Login() {
   const [otpEmail, setOtpEmail] = useState('')
   const [otpCode, setOtpCode] = useState('')
   const [resendIn, setResendIn] = useState(0)
+  const [otpMode, setOtpMode] = useState('verify')
+  const [newPassword, setNewPassword] = useState('')
 
   useEffect(() => {
     if (resendIn <= 0) return undefined
@@ -51,10 +53,33 @@ export default function Login() {
     return () => clearTimeout(timer)
   }, [resendIn])
 
+  const handleForgotPassword = async () => {
+    setErrorMessage('')
+    setInfoNotice('')
+    const targetEmail = email.trim()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(targetEmail)) {
+      setErrorMessage('Isi email akunmu dulu, lalu klik Lupa Kata Sandi.')
+      return
+    }
+    setLoading(true)
+    try {
+      const result = await forgotPassword(targetEmail)
+      setOtpMode('reset')
+      setOtpEmail(targetEmail)
+      setOtpCode('')
+      setResendIn(60)
+      setInfoNotice(result?.message || 'Kode OTP reset kata sandi telah dikirim ke email kamu.')
+    } catch (err) {
+      setErrorMessage(err?.response?.data?.message || err?.message || 'Gagal mengirim kode OTP.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleResendOtp = async () => {
     setErrorMessage('')
     try {
-      const result = await resendOtp(otpEmail)
+      const result = otpMode === 'reset' ? await forgotPassword(otpEmail) : await resendOtp(otpEmail)
       setInfoNotice(result?.message || 'Kode OTP baru telah dikirim.')
       setResendIn(60)
     } catch (err) {
@@ -75,7 +100,15 @@ export default function Login() {
     setLoading(true)
 
     try {
-      if (otpEmail) {
+      if (otpEmail && otpMode === 'reset') {
+        const result = await resetPassword(otpEmail, otpCode.trim(), newPassword)
+        setOtpEmail('')
+        setOtpCode('')
+        setNewPassword('')
+        setPassword('')
+        setInfoNotice(result?.message || 'Kata sandi berhasil diganti. Silakan masuk.')
+        return
+      } else if (otpEmail) {
         await auth.verifyOtp(otpEmail, otpCode.trim())
       } else if (isRegistering) {
         const result = await auth.register({
@@ -376,12 +409,28 @@ export default function Login() {
                       Dikirim ke {otpEmail}. Periksa juga folder Spam/Promosi.
                     </p>
                   </div>
+                  {otpMode === 'reset' && (
+                    <div>
+                      <label htmlFor="new-password-input" className="block text-sm font-semibold text-ink mb-1.5">
+                        Kata Sandi Baru
+                      </label>
+                      <input
+                        id="new-password-input"
+                        type="password"
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimal 8 karakter"
+                        className="w-full rounded-xl border border-line bg-surface px-4 py-3 text-ink outline-none focus:border-primary-500"
+                      />
+                    </div>
+                  )}
                   <button
                     type="submit"
-                    disabled={loading || otpCode.length !== 6}
+                    disabled={loading || otpCode.length !== 6 || (otpMode === 'reset' && newPassword.length < 8)}
                     className="w-full rounded-xl bg-primary-600 px-4 py-3 font-semibold text-white disabled:opacity-50"
                   >
-                    {loading ? 'Memverifikasi...' : 'Verifikasi & Masuk'}
+                    {loading ? 'Memproses...' : otpMode === 'reset' ? 'Ganti Kata Sandi' : 'Verifikasi & Masuk'}
                   </button>
                   <button
                     type="button"
@@ -546,11 +595,7 @@ export default function Login() {
                       </label>
                       <button
                         type="button"
-                        onClick={() =>
-                          setInfoNotice(
-                            'Hubungi pemilik kos atau admin CeKost untuk pemulihan kata sandi akun Anda.'
-                          )
-                        }
+                        onClick={handleForgotPassword}
                         className="min-h-[44px] lg:min-h-0 inline-flex items-center text-xs leading-[18px] text-primary-600 hover:text-primary-700 font-medium hover:underline cursor-pointer"
                       >
                         Lupa Kata Sandi?

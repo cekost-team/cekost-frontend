@@ -71,6 +71,18 @@ export async function verifyOtp(email, code) {
   return res.data.data;
 }
 
+export async function forgotPassword(email) {
+  if (USE_DUMMY) { await wait(400); return { message: "Kode OTP reset telah dikirim." }; }
+  const res = await api.post("/auth/forgot-password", { email });
+  return res.data;
+}
+
+export async function resetPassword(email, code, newPassword) {
+  if (USE_DUMMY) { await wait(400); return { message: "Kata sandi berhasil diganti." }; }
+  const res = await api.post("/auth/reset-password", { email, code, newPassword });
+  return res.data;
+}
+
 export async function resendOtp(email) {
   if (USE_DUMMY) { await wait(400); return { message: "Kode OTP baru telah dikirim." }; }
   const res = await api.post("/auth/resend-otp", { email });
