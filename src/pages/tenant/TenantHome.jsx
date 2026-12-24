@@ -975,30 +975,6 @@ export default function TenantHome() {
                   <span>Chat WA</span>
                 </button>
               </div>
-
-              <div className="p-3 rounded-control bg-surface-container-low flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-10 w-10 rounded-full bg-surface-container-high flex items-center justify-center text-muted text-sm font-semibold shrink-0">
-                    PY
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-ink truncate">
-                      Pak Yanto
-                    </p>
-                    <p className="text-[11px] text-muted truncate">
-                      Hubungi pemilik kos untuk bantuan darurat dan kebersihan area bersama.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleChatManager}
-                  className="min-h-[44px] lg:min-h-[36px] px-3 rounded-lg bg-surface border border-line hover:bg-status-paid-bg/50 text-status-paid text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Chat WA</span>
-                </button>
-              </div>
             </div>
           </div>
 
