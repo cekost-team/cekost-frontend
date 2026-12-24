@@ -892,8 +892,8 @@ export default function TenantInvoices() {
                     className="h-full w-full object-contain"
                   />
                 </div>
-                <div className="space-y-1.5 text-center sm:text-left">
-                  <p className="text-sm font-semibold text-ink">
+                <div className="min-w-0 flex-1 space-y-1.5 text-center sm:text-left">
+                  <p className="break-all text-sm font-semibold text-ink">
                     {tenantSummary.paymentMethods.qrCode.name || 'QR Pembayaran'}
                   </p>
                   <p className="text-[11px] text-muted leading-relaxed">

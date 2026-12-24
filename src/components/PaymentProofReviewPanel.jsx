@@ -318,8 +318,8 @@ export default function PaymentProofReviewPanel() {
               Beri alasan yang jelas agar penghuni tahu apa yang perlu diperbaiki.
             </p>
           </div>
-          <label className="block space-y-1.5 text-sm font-medium text-ink">
-            Alasan penolakan
+          <label className="block text-sm font-medium text-ink">
+            <span className="mb-1.5 block">Alasan penolakan</span>
             <textarea
               autoFocus
               required
