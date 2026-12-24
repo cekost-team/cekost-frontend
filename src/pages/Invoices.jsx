@@ -153,10 +153,20 @@ export default function Invoices() {
     showToast('Rekap tagihan berhasil diunduh (CSV).')
   }
 
-  const handleNewPayment = () => {
-    const openInvoice = invoices.find((invoice) => invoice.status !== 'lunas')
-    if (openInvoice) navigate(`/tagihan/${openInvoice.id}/bayar`)
-    else showToast('Tidak ada tagihan yang belum lunas pada periode ini. Tambahkan penghuni atau buat tagihan terlebih dahulu.')
+  const handleNewPayment = async () => {
+    // Selalu bayar tunggakan tertua dulu, bukan tagihan periode yang sedang dibuka.
+    try {
+      const res = await getInvoices()
+      const all = res?.data || res || []
+      const open = all
+        .filter((invoice) => invoice.status !== 'lunas')
+        .sort((a, b) => String(a.jatuhTempo || a.periode).localeCompare(String(b.jatuhTempo || b.periode)))
+      if (open[0]) navigate(`/tagihan/${open[0].id}/bayar`)
+      else showToast('Tidak ada tagihan yang belum lunas. Tambahkan penghuni atau buat tagihan terlebih dahulu.')
+    } catch {
+      const openInvoice = invoices.find((invoice) => invoice.status !== 'lunas')
+      if (openInvoice) navigate(`/tagihan/${openInvoice.id}/bayar`)
+    }
   }
 
   const handleSendReminder = (invoice) => {
