@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { checkoutTenant, getTenants } from '../api/tenants'
+import { checkoutTenant, getTenants, updateTenant } from '../api/tenants'
 import { getRooms } from '../api/rooms'
 import { openWhatsApp } from '../utils/whatsapp'
 import Button from '../components/Button'
@@ -46,6 +46,8 @@ export default function Tenants() {
   const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 1024 ? 'card' : 'table'))
   const [totalRooms, setTotalRooms] = useState(null)
   const [detailTenant, setDetailTenant] = useState(null)
+  const [newTenantPassword, setNewTenantPassword] = useState('')
+  const [passwordNotice, setPasswordNotice] = useState('')
   const [broadcastOpen, setBroadcastOpen] = useState(false)
   const [page, setPage] = useState(1)
 
@@ -703,6 +705,34 @@ export default function Tenants() {
                 </div>
               ))}
             </dl>
+            <div className="mt-5 rounded-2xl bg-surface-container-low p-4">
+              <p className="text-sm font-semibold text-ink">Ganti kata sandi penghuni</p>
+              <p className="mt-0.5 text-xs text-muted">Untuk penghuni yang lupa kata sandi akunnya.</p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <input
+                  type="text"
+                  value={newTenantPassword}
+                  onChange={(event) => setNewTenantPassword(event.target.value)}
+                  placeholder="Kata sandi baru (min. 8 karakter)"
+                  className="min-h-[44px] flex-1 rounded-lg border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-primary-600"
+                />
+                <Button
+                  variant="secondary"
+                  onClick={async () => {
+                    try {
+                      await updateTenant(detailTenant.id, { passwordBaru: newTenantPassword })
+                      setPasswordNotice('Kata sandi penghuni berhasil diganti.')
+                      setNewTenantPassword('')
+                    } catch (error) {
+                      setPasswordNotice(error?.response?.data?.message || error?.message || 'Gagal mengganti kata sandi.')
+                    }
+                  }}
+                >
+                  Ganti Kata Sandi
+                </Button>
+              </div>
+              {passwordNotice && <p className="mt-2 text-xs font-medium text-primary-700">{passwordNotice}</p>}
+            </div>
             <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button variant="secondary" onClick={() => { setDetailTenant(null); handleEditTenant(detailTenant) }}>Ubah Data</Button>
               <Button variant="primary" onClick={() => handleViewInvoices(detailTenant)}>Lihat Tagihan</Button>
