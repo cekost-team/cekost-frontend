@@ -62,7 +62,7 @@ export default function ReminderPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto bg-ink/50 p-0 pt-10 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[90] flex items-end justify-center overflow-y-auto bg-ink/50 p-0 pt-10 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label="Pratinjau pesan pengingat"

@@ -730,7 +730,7 @@ export default function MainLayout() {
       )}
 
       {isOwner && profileOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[90] flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm">
           <section
             role="dialog"
             aria-modal="true"

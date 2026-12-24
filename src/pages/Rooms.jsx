@@ -732,7 +732,7 @@ export default function Rooms() {
       </Card>
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Hapus kamar" onClick={() => setDeleteTarget(null)}>
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Hapus kamar" onClick={() => setDeleteTarget(null)}>
           <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
             <h2 className="text-lg font-bold text-ink">Hapus Kamar {deleteTarget.nomor}?</h2>
             <p className="mt-2 text-sm leading-6 text-muted">

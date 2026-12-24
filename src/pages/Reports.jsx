@@ -1007,7 +1007,7 @@ export default function Reports() {
       )}
 
       {expenseModalOpen && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Catat pengeluaran" onClick={() => setExpenseModalOpen(false)}>
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Catat pengeluaran" onClick={() => setExpenseModalOpen(false)}>
           <form
             className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6"
             onClick={(event) => event.stopPropagation()}

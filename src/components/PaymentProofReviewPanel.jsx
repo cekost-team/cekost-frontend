@@ -16,6 +16,7 @@ export default function PaymentProofReviewPanel() {
   const [loading, setLoading] = useState(true)
   const [processingId, setProcessingId] = useState('')
   const [rejectionProof, setRejectionProof] = useState(null)
+  const [approvalProof, setApprovalProof] = useState(null)
   const [rejectionNote, setRejectionNote] = useState('')
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
@@ -83,9 +84,8 @@ export default function PaymentProofReviewPanel() {
 
   const handleReview = async (proof, decision) => {
     const note = String(rejectionNote || '').trim()
-    if (decision === 'approve' && !window.confirm(
-      'Pastikan transaksi terlihat pada mutasi DANA/bank dan nominalnya sesuai. Setujui pembayaran ini?'
-    )) {
+    if (decision === 'approve' && approvalProof?.id !== proof.id) {
+      setApprovalProof(proof)
       return
     }
     if (decision === 'reject' && note.length < 3) {
@@ -111,6 +111,7 @@ export default function PaymentProofReviewPanel() {
           : 'Bukti ditolak. Penghuni dapat melihat alasan dan mengirim ulang.'
       )
       setRejectionProof(null)
+      setApprovalProof(null)
       setRejectionNote('')
       await loadProofs()
     } catch (reviewError) {
@@ -300,6 +301,24 @@ export default function PaymentProofReviewPanel() {
         </div>
       )}
     </Card>
+    {approvalProof && (
+      <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
+        <div role="dialog" aria-modal="true" aria-labelledby="approve-proof-title" className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-5 shadow-xl">
+          <div>
+            <h2 id="approve-proof-title" className="text-lg font-bold text-ink">Setujui pembayaran?</h2>
+            <p className="mt-1 text-sm text-muted">
+              Pastikan transaksi terlihat pada mutasi DANA/bank dan nominalnya sesuai sebelum menyetujui.
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setApprovalProof(null)}>Batal</Button>
+            <Button type="button" variant="primary" loading={processingId === approvalProof.id} disabled={Boolean(processingId)} onClick={() => handleReview(approvalProof, 'approve')}>
+              Setujui pembayaran
+            </Button>
+          </div>
+        </div>
+      </div>
+    )}
     {rejectionProof && (
       <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/50 p-4">
         <form

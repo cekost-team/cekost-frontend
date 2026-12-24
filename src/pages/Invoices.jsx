@@ -730,7 +730,7 @@ export default function Invoices() {
     )}
 
     {detailInvoice && (
-      <div className="fixed inset-0 z-[70] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Detail tagihan" onClick={() => setDetailInvoice(null)}>
+      <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Detail tagihan" onClick={() => setDetailInvoice(null)}>
         <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
           <div className="flex items-start justify-between gap-3">
             <h2 className="text-lg font-bold text-ink">Detail Tagihan</h2>
