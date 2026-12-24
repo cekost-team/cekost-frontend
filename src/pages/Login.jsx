@@ -124,12 +124,12 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
-      <main className="w-full flex-1 flex flex-col items-center justify-center p-3 md:p-4">
-        <div className="flex flex-col w-full max-w-6xl mx-auto">
+    <div className="h-dvh overflow-hidden bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
+      <main className="w-full flex-1 min-h-0 flex flex-col items-center justify-center p-2.5 sm:p-3 md:p-4">
+        <div className="flex flex-col w-full max-w-6xl mx-auto h-full min-h-0">
           <Card
             padding="none"
-            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden lg:h-[calc(100dvh-3.5rem)]"
+            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden h-full min-h-0"
           >
             {/* Sisi Kiri: Branding & Showcase Fitur SaaS CeKost (Desktop >= 1024px) */}
             <div className="hidden lg:flex lg:col-span-5 bg-primary-600 text-on-primary p-6 flex-col justify-between relative overflow-hidden">
@@ -258,10 +258,10 @@ export default function Login() {
             </div>
 
             {/* Sisi Kanan: Formulir Autentikasi Terpadu */}
-            <div className="col-span-1 lg:col-span-7 p-4 sm:p-6 md:p-7 flex flex-col justify-center bg-surface lg:overflow-y-auto">
+            <div className="col-span-1 lg:col-span-7 p-4 sm:p-6 md:p-7 flex flex-col justify-center bg-surface overflow-y-auto min-h-0">
               <div className="max-w-md w-full mx-auto">
                 {/* Header Logo & Identity */}
-                <div className="flex items-center justify-center gap-3 mb-3 sm:mb-5">
+                <div className="flex items-center justify-center gap-3 mb-2 sm:mb-5 [@media(max-height:700px)]:hidden">
                   <div className="flex items-center gap-3">
                     <img
                       src={cekostLogo}
@@ -280,7 +280,7 @@ export default function Login() {
                 </div>
 
                 {/* Greeting & Subtext */}
-                <div className="mb-3 sm:mb-5">
+                <div className="mb-2.5 sm:mb-5">
                   <h1 className="text-[22px] leading-[30px] text-ink font-bold">
                     {isRegistering ? 'Buat Akun Pemilik' : 'Selamat Datang di CeKost'}
                   </h1>
@@ -293,7 +293,7 @@ export default function Login() {
 
                 {/* Role Switcher Tabs (Visual Only) */}
                 {!isRegistering && <div
-                  className="bg-surface-container-low p-1.5 rounded-xl mb-5 flex items-center gap-1.5"
+                  className="bg-surface-container-low p-1.5 rounded-xl mb-3 sm:mb-5 flex items-center gap-1.5"
                   role="tablist"
                   aria-label="Pilih peran tampilan masuk"
                 >
@@ -341,7 +341,7 @@ export default function Login() {
                 {/* Context Role Banner */}
                 {!isRegistering && <div
                   id="role-context-banner"
-                  className={`mb-4 p-3 rounded-lg flex items-center gap-2 text-xs leading-[18px] ${
+                  className={`mb-3 sm:mb-4 p-2.5 sm:p-3 rounded-lg flex items-center gap-2 text-xs leading-[18px] ${
                     activeRole === 'owner'
                       ? 'bg-primary-50 text-primary-700'
                       : 'bg-status-paid-bg text-secondary'
@@ -357,7 +357,7 @@ export default function Login() {
 
                 {/* Form Input Fields */}
                 {otpEmail ? (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                   <div>
                     <label htmlFor="otp-input" className="block text-sm font-semibold text-ink mb-1.5">
                       Kode OTP dari Email
@@ -393,7 +393,7 @@ export default function Login() {
                   </button>
                 </form>
               ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4">
                   {errorMessage && (
                     <div
                       role="alert"
