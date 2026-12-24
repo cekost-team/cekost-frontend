@@ -555,13 +555,16 @@ export default function PaymentForm() {
                 <StatusBadge status={invoice.status} />
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-surface/70 rounded-lg p-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 bg-surface/70 rounded-lg p-3 [&>div]:min-w-0">
                 <div>
                   <span className="block text-[11px] leading-4 text-muted">
                     Nomor Tagihan
                   </span>
-                  <span className="text-sm leading-[22px] font-semibold text-primary-700">
-                    {invoice.id}
+                  <span
+                    className="block truncate text-sm leading-[22px] font-semibold text-primary-700"
+                    title={invoice.id}
+                  >
+                    INV-{String(invoice.id).slice(-6).toUpperCase()}
                   </span>
                 </div>
                 <div>
@@ -1143,7 +1146,7 @@ export default function PaymentForm() {
         aria-label="Aksi Simpan Pembayaran"
         className="hidden lg:block fixed bottom-0 left-64 right-0 bg-surface/95 backdrop-blur-md shadow-[0_-4px_16px_rgba(0,0,0,0.06)] z-30"
       >
-        <div className="max-w-7xl mx-auto px-8 h-20 flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-8 min-h-20 py-3 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-muted text-[11px] leading-4">
             <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
             <span>
@@ -1174,7 +1177,7 @@ export default function PaymentForm() {
                   setDraftNotice('Draf gagal disimpan di perangkat ini.')
                 }
               }}
-              className="border-0 bg-surface-container-low hover:bg-surface-container text-ink shadow-sm px-4 rounded-xl"
+              className="border-0 bg-surface-container-low hover:bg-surface-container text-ink shadow-sm px-4 rounded-xl whitespace-nowrap shrink-0"
             >
               Simpan sebagai Draf
             </Button>
@@ -1185,7 +1188,7 @@ export default function PaymentForm() {
               loading={submitting}
               disabled={submitting || isAlreadyPaid}
               icon={<ReceiptText className="w-5 h-5" aria-hidden="true" />}
-              className="px-6 rounded-xl shadow-md"
+              className="px-6 rounded-xl shadow-md whitespace-nowrap shrink-0"
             >
               Konfirmasi &amp; Simpan Pembayaran
             </Button>
