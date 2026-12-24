@@ -124,12 +124,12 @@ export default function Login() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
-      <main className="w-full flex-1 min-h-0 flex flex-col items-center justify-center p-3 md:p-4">
-        <div className="flex flex-col w-full max-w-6xl mx-auto h-full min-h-0">
+    <div className="min-h-dvh bg-app-bg font-sans text-sm leading-[22px] text-ink flex flex-col justify-between selection:bg-primary-100 selection:text-primary-700">
+      <main className="w-full flex-1 flex flex-col items-center justify-center p-3 md:p-4">
+        <div className="flex flex-col w-full max-w-6xl mx-auto">
           <Card
             padding="none"
-            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 h-full min-h-0 overflow-hidden"
+            className="w-full shadow-xl border-0 grid grid-cols-1 lg:grid-cols-12 overflow-hidden lg:h-[calc(100dvh-3.5rem)]"
           >
             {/* Sisi Kiri: Branding & Showcase Fitur SaaS CeKost (Desktop >= 1024px) */}
             <div className="hidden lg:flex lg:col-span-5 bg-primary-600 text-on-primary p-6 flex-col justify-between relative overflow-hidden">
@@ -165,8 +165,8 @@ export default function Login() {
               </div>
 
               {/* Highlights Key Features */}
-              <div className="relative z-10 mt-3 space-y-1.5">
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+              <div className="relative z-10 mt-3 flex flex-1 flex-col gap-1.5 min-h-0">
+                <div className="flex flex-1 items-center gap-2.5 p-2 rounded-xl min-h-0 bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Smartphone
                       className="w-[22px] h-[22px] text-on-primary"
@@ -184,7 +184,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex flex-1 items-center gap-2.5 p-2 rounded-xl min-h-0 bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Wallet
                       className="w-[22px] h-[22px] text-on-primary"
@@ -202,7 +202,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex flex-1 items-center gap-2.5 p-2 rounded-xl min-h-0 bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <BadgeCheck
                       className="w-[22px] h-[22px] text-on-primary"
@@ -219,7 +219,7 @@ export default function Login() {
                     </p>
                   </div>
                 </div>
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex flex-1 items-center gap-2.5 p-2 rounded-xl min-h-0 bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <ScanLine
                       className="w-[22px] h-[22px] text-on-primary"
@@ -237,7 +237,7 @@ export default function Login() {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-2.5 p-2 rounded-xl bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
+                <div className="flex flex-1 items-center gap-2.5 p-2 rounded-xl min-h-0 bg-surface/10 backdrop-blur-sm transition-all hover:bg-surface/15">
                   <div className="w-8 h-8 rounded-lg bg-surface/20 flex items-center justify-center shrink-0">
                     <Users
                       className="w-[22px] h-[22px] text-on-primary"
@@ -258,10 +258,10 @@ export default function Login() {
             </div>
 
             {/* Sisi Kanan: Formulir Autentikasi Terpadu */}
-            <div className="col-span-1 lg:col-span-7 p-5 sm:p-6 md:p-7 flex flex-col justify-center bg-surface overflow-y-auto">
+            <div className="col-span-1 lg:col-span-7 p-4 sm:p-6 md:p-7 flex flex-col justify-center bg-surface lg:overflow-y-auto">
               <div className="max-w-md w-full mx-auto">
                 {/* Header Logo & Identity */}
-                <div className="flex items-center justify-center gap-3 mb-5">
+                <div className="flex items-center justify-center gap-3 mb-3 sm:mb-5">
                   <div className="flex items-center gap-3">
                     <img
                       src={cekostLogo}
@@ -280,7 +280,7 @@ export default function Login() {
                 </div>
 
                 {/* Greeting & Subtext */}
-                <div className="mb-5">
+                <div className="mb-3 sm:mb-5">
                   <h1 className="text-[22px] leading-[30px] text-ink font-bold">
                     {isRegistering ? 'Buat Akun Pemilik' : 'Selamat Datang di CeKost'}
                   </h1>
