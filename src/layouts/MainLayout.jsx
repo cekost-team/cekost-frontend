@@ -91,6 +91,12 @@ export default function MainLayout() {
   const [recentPayments, setRecentPayments] = useState([])
   const [notificationError, setNotificationError] = useState('')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  useEffect(() => {
+    if (!notificationsOpen) return undefined
+    const onKey = (event) => { if (event.key === 'Escape') setNotificationsOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [notificationsOpen])
   const [paymentToast, setPaymentToast] = useState(null)
   const [seenPaymentIds, setSeenPaymentIds] = useState(
     () => new Set(user?.id ? getSeenPaymentIds(user.id) : [])

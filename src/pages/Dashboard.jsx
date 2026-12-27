@@ -210,7 +210,7 @@ export default function Dashboard() {
 
   const totalRooms = occupancy?.total ?? 0
   const occupiedRooms = occupancy?.occupied ?? 0
-  const availableRooms = Math.max(0, totalRooms - occupiedRooms)
+  const availableRooms = occupancy?.available ?? occupancy?.emptyRooms?.length ?? 0
   const occupancyPct = Math.round(occupancy?.percentage ?? 0)
   const emptyRoomsLabel =
     occupancy?.emptyRooms?.map((r) => `Kamar ${r}`).join(', ') || '-'
