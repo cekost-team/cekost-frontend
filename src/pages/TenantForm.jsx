@@ -314,7 +314,7 @@ export default function TenantForm() {
                 <h2 className="text-lg leading-[26px] text-ink font-semibold">1. Identitas Penghuni</h2>
                 <p className="text-xs leading-[18px] text-muted">Data pribadi dan kontak yang dapat dihubungi.</p>
               </div>
-              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 1/4</span>
+              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 1/3</span>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -410,7 +410,7 @@ export default function TenantForm() {
                 <h2 className="text-lg leading-[26px] text-ink font-semibold">2. Kamar & Kontrak Sewa</h2>
                 <p className="text-xs leading-[18px] text-muted">Pilih unit yang tersedia dan tentukan jangka waktu kontrak.</p>
               </div>
-              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 2/4</span>
+              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 2/3</span>
             </div>
 
             {!isEdit && rooms.length === 0 && (
@@ -518,7 +518,7 @@ export default function TenantForm() {
                 <h2 className="text-lg leading-[26px] text-ink font-semibold">3. Status & Catatan</h2>
                 <p className="text-xs leading-[18px] text-muted">Status keaktifan dan memo internal.</p>
               </div>
-              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 3/4</span>
+              <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 3/3</span>
             </div>
 
             <div className="flex flex-col gap-1.5">

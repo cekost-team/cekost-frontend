@@ -611,7 +611,7 @@ export default function Reports() {
                   <span>
                     {occupancy?.availableNumbers?.length
                       ? `Kmr ${occupancy.availableNumbers.join(', ')} Siap Sewa`
-                      : 'Seluruh unit terisi'}
+                      : summary.occupiedRooms >= summary.totalRooms && summary.totalRooms > 0 ? 'Seluruh unit terisi' : 'Tidak ada kamar siap sewa'}
                   </span>
                 </span>
               }

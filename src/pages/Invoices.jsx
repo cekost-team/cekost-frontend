@@ -19,7 +19,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { getInvoices } from '../api/invoices'
+import { generateInvoices, getInvoices } from '../api/invoices'
 import Button from '../components/Button'
 import Card from '../components/Card'
 import FilterChip from '../components/FilterChip'
@@ -343,6 +343,22 @@ export default function Invoices() {
             className="bg-surface border-0 text-ink shadow-sm hover:bg-surface-container-low px-4 rounded-xl"
           >
             Ekspor Rekap
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={async () => {
+              try {
+                const res = await generateInvoices(periode)
+                showToast(res?.message || 'Tagihan berhasil dibuat.')
+                setRetryTrigger((value) => value + 1)
+              } catch (error) {
+                showToast(error?.response?.data?.message || 'Gagal membuat tagihan.')
+              }
+            }}
+            className="bg-surface border-0 text-ink shadow-sm hover:bg-surface-container-low px-4 rounded-xl"
+          >
+            Buat Tagihan Periode Ini
           </Button>
           <Button
             type="button"

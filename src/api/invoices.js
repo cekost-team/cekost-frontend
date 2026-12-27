@@ -990,3 +990,8 @@ export async function reviewPaymentProof(id, decision, note = '') {
   }
   return data
 }
+
+export async function generateInvoices(periode) {
+  const { data } = await axios.post('/invoices/generate', { periode })
+  return data
+}
