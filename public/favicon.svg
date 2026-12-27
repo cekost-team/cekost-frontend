@@ -1,5 +1,3 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32 1 1 30l5 5L32 11l26 24 5-5L32 1z" fill="#2E7CF6"/>
-  <path d="M9 31v29a4 4 0 0 0 4 4h9V47a10 10 0 0 1 20 0v17h9a4 4 0 0 0 4-4V31L32 13 9 31z" fill="#2E7CF6"/>
-  <circle cx="32" cy="36" r="7.5" fill="#ffffff"/>
+  <path fill-rule="evenodd" fill="#2E7CF6" d="M32 1 1 30l5 5L32 11l26 24 5-5L32 1zM9 31v29a4 4 0 0 0 4 4h9V47a10 10 0 0 1 20 0v17h9a4 4 0 0 0 4-4V31L32 13 9 31zm23-2.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15z"/>
 </svg>
