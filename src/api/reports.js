@@ -541,3 +541,14 @@ export async function createExpense(payload) {
     data: payload,
   };
 }
+
+export async function deleteExpense(id) {
+  if (!USE_DUMMY) {
+    const { data } = await api.delete(`/reports/expenses/${id}`);
+    return data;
+  }
+  const index = EXPENSES_SEED.findIndex((expense) => String(expense.id) === String(id));
+  if (index === -1) throw new Error('Pengeluaran tidak ditemukan.');
+  EXPENSES_SEED.splice(index, 1);
+  return { success: true, message: 'Pengeluaran berhasil dihapus' };
+}

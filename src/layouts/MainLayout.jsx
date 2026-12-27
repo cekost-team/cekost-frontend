@@ -36,7 +36,7 @@ import SearchBar from '../components/SearchBar'
 import ThemeToggle from '../components/ThemeToggle'
 import { useAuth } from '../context/auth-context'
 import { cropQrImage } from '../utils/cropQrImage'
-import { formatRupiah } from '../utils/format'
+import { formatDateTimeWib, formatRupiah } from '../utils/format'
 
 // Menu per peran. Pemilik melihat semua, penghuni hanya Beranda dan Tagihan.
 const MENU = {
@@ -69,14 +69,8 @@ function getSeenPaymentIds(userId) {
 }
 
 function formatNotificationDate(value) {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Tanggal tidak tersedia'
-  return new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(date)
+  const formatted = formatDateTimeWib(value)
+  return formatted === '-' ? 'Tanggal tidak tersedia' : formatted
 }
 
 export default function MainLayout() {

@@ -23,6 +23,7 @@ export default function TenantCard({
   onEdit,
   onDetail,
   onCheckout,
+  onDelete,
 }) {
   const isMoved = tenant.status === 'pindah'
   const invStatus = tenant.tagihanTerbaru?.status || 'belum_ada'
@@ -92,7 +93,7 @@ export default function TenantCard({
         >
           Detail
         </Button>
-        {!isMoved && (
+        {!isMoved ? (
           <Button
             type="button"
             variant="danger"
@@ -101,6 +102,16 @@ export default function TenantCard({
             className="min-h-[44px] lg:min-h-0"
           >
             Check-out
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="danger"
+            size="sm"
+            onClick={() => onDelete?.(tenant)}
+            className="min-h-[44px] lg:min-h-0"
+          >
+            Hapus Data
           </Button>
         )}
       </div>

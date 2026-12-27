@@ -36,7 +36,7 @@ import { getMyInvoices, getMyPayments } from '../../api/invoices';
 import { getMyTenant } from '../../api/tenants';
 import { getTenantSummary } from '../../api/dashboard';
 import { useAuth } from '../../context/auth-context';
-import { formatDate, formatMonthYear, formatRupiah } from '../../utils/format';
+import { formatDate, formatDateTimeWib, formatMonthYear, formatRupiah } from '../../utils/format';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { printDocument } from '../../utils/printDocument';
 import {
@@ -55,15 +55,8 @@ function getCurrentPeriodKey() {
 
 function formatPaymentTimeWib(isoDate) {
   if (!isoDate) return '-';
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return formatDate(isoDate, 'long');
-  const datePart = formatDate(isoDate, 'long');
-  if (String(isoDate).includes('T')) {
-    const hh = String(d.getHours()).padStart(2, '0');
-    const mm = String(d.getMinutes()).padStart(2, '0');
-    return `${datePart} • ${hh}:${mm} WIB`;
-  }
-  return datePart;
+  if (String(isoDate).includes('T')) return formatDateTimeWib(isoDate);
+  return formatDate(isoDate, 'long');
 }
 
 function getInvoiceHeadlineColor(status) {

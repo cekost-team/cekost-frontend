@@ -9,18 +9,20 @@ export default function RealTimeClock({ className = '', showSeconds = true, show
     return () => clearInterval(interval)
   }, [])
 
-  const timeString = now.toLocaleTimeString('id-ID', {
+  const timeString = `${now.toLocaleTimeString('id-ID', {
     hour: '2-digit',
     minute: '2-digit',
     second: showSeconds ? '2-digit' : undefined,
     hour12: false,
-  })
+    timeZone: 'Asia/Jakarta',
+  }).replaceAll('.', ':')} WIB`
 
   const dateString = now.toLocaleDateString('id-ID', {
     weekday: 'long',
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'Asia/Jakarta',
   })
 
   const sizeClasses = {

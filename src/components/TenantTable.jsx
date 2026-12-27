@@ -31,6 +31,7 @@ export default function TenantTable({
   onViewInvoices,
   onEdit,
   onCheckout,
+  onDelete,
   onSendReminder,
   footer = null,
 }) {
@@ -287,7 +288,7 @@ export default function TenantTable({
                         >
                           Ubah Data
                         </button>
-                        {!isMoved && (
+                        {!isMoved ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -297,6 +298,17 @@ export default function TenantTable({
                             className="w-full min-h-[44px] lg:min-h-0 px-3 py-2 text-xs font-medium text-status-late hover:bg-status-late-bg/40 text-left cursor-pointer"
                           >
                             Check-out
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null)
+                              onDelete?.(tenant)
+                            }}
+                            className="w-full min-h-[44px] lg:min-h-0 px-3 py-2 text-xs font-medium text-status-late hover:bg-status-late-bg/40 text-left cursor-pointer"
+                          >
+                            Hapus Data
                           </button>
                         )}
                       </div>

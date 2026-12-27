@@ -30,7 +30,7 @@ import SearchBar from '../components/SearchBar'
 import SummaryCard from '../components/SummaryCard'
 import RealTimeClock from '../components/RealTimeClock'
 import { useAuth } from '../context/auth-context'
-import { formatMonthYear, formatRupiah } from '../utils/format'
+import { formatDate, formatMonthYear, formatRupiah } from '../utils/format'
 import TenantInvoices from './tenant/TenantInvoices'
 import ReminderPreviewModal from '../utils/reminderMessages'
 import { showToast } from '../utils/toast'
@@ -296,11 +296,22 @@ export default function Invoices() {
   const unpaidTotalCount = telatCount + sebagianCount + belumBayarCount
   const paidPct =
     totalTagihan > 0 ? Math.round((totalTerbayar / totalTagihan) * 100) : 0
-  const dueSoonInvoices = invoices.filter(
-    (inv) => inv.status === 'belum_bayar' || inv.status === 'sebagian'
-  )
-  const dueSoonRooms =
-    dueSoonInvoices.map((i) => i.kamarNomor).join(' & ') || '-'
+  // Jatuh tempo terdekat harus menghitung tagihan telat juga; tagihan
+  // telat justru yang paling mendesak, bukan disembunyikan dari widget.
+  const dueSoonInvoices = invoices
+    .filter((inv) => inv.status !== 'lunas' && (inv.sisa ?? 0) > 0)
+    .sort((a, b) => String(a.jatuhTempo || '').localeCompare(String(b.jatuhTempo || '')))
+  const nearestDueInvoice = dueSoonInvoices[0] || null
+  const nearestDueDaysLate = nearestDueInvoice?.jatuhTempo && lastUpdated
+    ? Math.floor((lastUpdated.getTime() - new Date(nearestDueInvoice.jatuhTempo).getTime()) / 86400000)
+    : 0
+  const dueSoonRooms = nearestDueInvoice
+    ? `Kamar ${nearestDueInvoice.kamarNomor} · ${
+        nearestDueDaysLate > 0
+          ? `Telat ${nearestDueDaysLate} hari`
+          : `Jatuh tempo ${formatDate(nearestDueInvoice.jatuhTempo)}`
+      }`
+    : 'Tidak ada tagihan menunggu'
   const totalRoomsCount = new Set(invoices.map((inv) => inv.kamarNomor)).size
 
   return (
@@ -466,7 +477,7 @@ export default function Invoices() {
           subtext={
             <span className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-muted text-xs leading-[18px] bg-surface-container-low px-3 py-1.5 rounded-lg">
               <span className="font-semibold text-ink min-w-0 truncate">
-                Kamar {dueSoonRooms}
+                {dueSoonRooms}
               </span>
               <span className="text-status-partial text-[11px] leading-4 font-semibold shrink-0">
                 Menunggu Pelunasan

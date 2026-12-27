@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { checkoutTenant, getTenants, updateTenant } from '../api/tenants'
+import { checkoutTenant, deleteTenant, getTenants, updateTenant } from '../api/tenants'
 import { getRooms } from '../api/rooms'
 import { openWhatsApp } from '../utils/whatsapp'
 import Button from '../components/Button'
@@ -50,6 +50,13 @@ export default function Tenants() {
   const [passwordNotice, setPasswordNotice] = useState('')
   const [broadcastOpen, setBroadcastOpen] = useState(false)
   const [page, setPage] = useState(1)
+  const [checkoutTarget, setCheckoutTarget] = useState(null)
+  const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const [checkoutError, setCheckoutError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
+  const [actionNotice, setActionNotice] = useState('')
 
   useEffect(() => {
     let ignore = false
@@ -105,13 +112,53 @@ export default function Tenants() {
     if (tenant) setDetailTenant(tenant)
   }
 
-  const handleCheckoutTenant = async (tenant) => {
-    if (!tenant || !window.confirm(`Check-out penghuni ${tenant.nama}?`)) return
+  // Konfirmasi check-out memakai dialog CeKost sendiri, bukan
+  // window.confirm yang bisa diblokir browser sampai tombol terasa
+  // tidak bereaksi sama sekali.
+  const handleCheckoutTenant = (tenant) => {
+    if (!tenant) return
+    setCheckoutError('')
+    setCheckoutTarget(tenant)
+  }
+
+  const confirmCheckoutTenant = async () => {
+    if (!checkoutTarget || checkoutLoading) return
+    setCheckoutLoading(true)
+    setCheckoutError('')
     try {
-      await checkoutTenant(tenant.id)
+      const res = await checkoutTenant(checkoutTarget.id)
+      setActionNotice(res?.message || `Penghuni ${checkoutTarget.nama} berhasil check-out. Kamarnya sekarang tersedia.`)
+      setCheckoutTarget(null)
+      setDetailTenant(null)
+      setStatusFilter('pindah')
       setRetryTrigger((value) => value + 1)
     } catch (err) {
-      setError(err?.message || 'Gagal melakukan check-out')
+      setCheckoutError(err?.response?.data?.message || err?.message || 'Gagal melakukan check-out. Coba lagi.')
+    } finally {
+      setCheckoutLoading(false)
+    }
+  }
+
+  const handleDeleteTenant = (tenant) => {
+    if (!tenant) return
+    setDeleteError('')
+    setDeleteTarget(tenant)
+  }
+
+  const confirmDeleteTenant = async () => {
+    if (!deleteTarget || deleteLoading) return
+    setDeleteLoading(true)
+    setDeleteError('')
+    try {
+      const res = await deleteTenant(deleteTarget.id)
+      setActionNotice(res?.message || `Data penghuni ${deleteTarget.nama} berhasil dihapus.`)
+      setDeleteTarget(null)
+      setDetailTenant(null)
+      setRetryTrigger((value) => value + 1)
+    } catch (err) {
+      setDeleteError(err?.response?.data?.message || err?.message || 'Gagal menghapus data penghuni. Coba lagi.')
+    } finally {
+      setDeleteLoading(false)
     }
   }
 
@@ -589,6 +636,13 @@ export default function Tenants() {
         </div>
       </Card>
 
+      {actionNotice && (
+        <div role="status" className="flex items-start justify-between gap-3 rounded-control bg-status-paid-bg px-4 py-3 text-sm font-medium text-status-paid">
+          <span>{actionNotice}</span>
+          <button type="button" aria-label="Tutup pemberitahuan" onClick={() => setActionNotice('')} className="shrink-0 font-bold">×</button>
+        </div>
+      )}
+
       {/* 4. Tenant Table or Grid Cards */}
       {filteredTenants.length === 0 ? (
         <Card className="p-8 text-center">
@@ -618,6 +672,7 @@ export default function Tenants() {
           onViewInvoices={handleViewInvoices}
           onEdit={handleEditTenant}
           onCheckout={handleCheckoutTenant}
+          onDelete={handleDeleteTenant}
           onSendReminder={handleSendReminder}
           footer={
             <Pagination
@@ -640,6 +695,7 @@ export default function Tenants() {
               onEdit={handleEditTenant}
               onDetail={handleDetailTenant}
               onCheckout={handleCheckoutTenant}
+              onDelete={handleDeleteTenant}
             />
           ))}
         </div>
@@ -736,6 +792,50 @@ export default function Tenants() {
             <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button variant="secondary" onClick={() => { setDetailTenant(null); handleEditTenant(detailTenant) }}>Ubah Data</Button>
               <Button variant="primary" onClick={() => handleViewInvoices(detailTenant)}>Lihat Tagihan</Button>
+              {detailTenant.status !== 'pindah' ? (
+                <Button variant="danger" onClick={() => handleCheckoutTenant(detailTenant)}>Check-out Penghuni</Button>
+              ) : (
+                <Button variant="danger" onClick={() => handleDeleteTenant(detailTenant)}>Hapus Data Penghuni</Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {checkoutTarget && (
+        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Konfirmasi check-out penghuni" onClick={() => !checkoutLoading && setCheckoutTarget(null)}>
+          <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+            <h2 className="text-lg font-bold text-ink">Check-out {checkoutTarget.nama}?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Penghuni Kamar {checkoutTarget.kamarNomor} akan berpindah ke Riwayat Pindah
+              dan kamarnya menjadi tersedia. Riwayat tagihannya tetap tersimpan.
+            </p>
+            {checkoutError && <p role="alert" className="mt-3 rounded-control bg-status-late-bg px-3 py-2 text-sm text-status-late">{checkoutError}</p>}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button variant="secondary" disabled={checkoutLoading} onClick={() => setCheckoutTarget(null)}>Batal</Button>
+              <Button variant="danger" disabled={checkoutLoading} onClick={confirmCheckoutTenant}>
+                {checkoutLoading ? 'Memproses…' : 'Ya, Check-out'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Konfirmasi hapus data penghuni" onClick={() => !deleteLoading && setDeleteTarget(null)}>
+          <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+            <h2 className="text-lg font-bold text-ink">Hapus data {deleteTarget.nama}?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              Data penghuni ini beserta <strong className="text-ink">semua tagihan dan pembayarannya</strong> akan
+              dihapus permanen dari laporan. Gunakan hanya untuk data tes atau salah input.
+              Setelah ini kamarnya bisa dihapus dari halaman Kamar bila memang tidak dipakai.
+            </p>
+            {deleteError && <p role="alert" className="mt-3 rounded-control bg-status-late-bg px-3 py-2 text-sm text-status-late">{deleteError}</p>}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button variant="secondary" disabled={deleteLoading} onClick={() => setDeleteTarget(null)}>Batal</Button>
+              <Button variant="danger" disabled={deleteLoading} onClick={confirmDeleteTenant}>
+                {deleteLoading ? 'Menghapus…' : 'Ya, Hapus Permanen'}
+              </Button>
             </div>
           </div>
         </div>

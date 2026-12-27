@@ -2,7 +2,7 @@ import { CalendarCheck2, MessageSquare } from 'lucide-react'
 import Button from './Button'
 import Card from './Card'
 import StatusBadge from './StatusBadge'
-import { formatDate, formatRupiah } from '../utils/format'
+import { formatDate, formatInvoiceNumber, formatRupiah } from '../utils/format'
 
 /**
  * Kartu tagihan ringkas sesuai CeKost Design System dan preview katalog komponen.
@@ -33,8 +33,8 @@ export default function InvoiceCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-xs font-semibold text-primary-700 block">
-            {invoice.id}
+          <span className="text-xs font-semibold text-primary-700 block" title={invoice.id}>
+            {formatInvoiceNumber(invoice.id)}
           </span>
           <h3 className="text-sm leading-[22px] font-semibold text-ink truncate">
             {invoice.tenantNama}

@@ -7,16 +7,12 @@ import {
 } from 'lucide-react';
 import Card from './Card';
 import StatusBadge from './StatusBadge';
-import { formatDate, formatMonthYear, formatRupiah } from '../utils/format';
+import { formatDate, formatInvoiceNumber, formatMonthYear, formatRupiah, formatTimeWib } from '../utils/format';
 
 function formatBayarTime(isoDate) {
-  if (!isoDate) return null;
-  const d = new Date(isoDate);
-  if (Number.isNaN(d.getTime())) return null;
-  if (!String(isoDate).includes('T')) return null;
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${hh}:${mm} WIB`;
+  if (!isoDate || !String(isoDate).includes('T')) return null;
+  const formatted = formatTimeWib(isoDate);
+  return formatted === '-' ? null : formatted;
 }
 
 /**
@@ -153,8 +149,8 @@ export default function TenantInvoiceTable({
                           <span className="text-sm font-semibold text-ink">
                             {formatMonthYear(`${inv.periode}-01`)}
                           </span>
-                          <span className="text-[11px] text-muted font-mono">
-                            {inv.id}
+                          <span className="text-[11px] text-muted font-mono" title={inv.id}>
+                            {formatInvoiceNumber(inv.id)}
                           </span>
                         </div>
                       </div>

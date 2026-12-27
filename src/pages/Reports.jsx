@@ -18,6 +18,7 @@ import {
   ReceiptText,
   RotateCcw,
   Sparkles,
+  Trash2,
   TrendingUp,
   Wallet,
   Wrench,
@@ -32,6 +33,7 @@ import BarChart from '../components/BarChart';
 import DonutChart from '../components/DonutChart';
 import {
   createExpense,
+  deleteExpense,
   getExpenseBreakdown,
   getMonthlyIncome,
   getOccupancy,
@@ -292,6 +294,9 @@ export default function Reports() {
   const [expenseForm, setExpenseForm] = useState({ kategori: 'Lainnya', nominal: '', tanggal: '', keterangan: '' });
   const [expenseError, setExpenseError] = useState('');
   const [expenseSaving, setExpenseSaving] = useState(false);
+  const [expenseDeleteTarget, setExpenseDeleteTarget] = useState(null);
+  const [expenseDeleting, setExpenseDeleting] = useState(false);
+  const [expenseDeleteError, setExpenseDeleteError] = useState('');
 
   function handleOpenExpenseModal() {
     const today = new Date();
@@ -334,6 +339,24 @@ export default function Reports() {
       setExpenseError(error?.message || 'Gagal mencatat pengeluaran.');
     } finally {
       setExpenseSaving(false);
+    }
+  }
+
+  async function confirmDeleteExpense() {
+    if (!expenseDeleteTarget || expenseDeleting) return;
+    setExpenseDeleting(true);
+    setExpenseDeleteError('');
+    try {
+      const res = await deleteExpense(expenseDeleteTarget.id);
+      showToast(res?.message || 'Pengeluaran berhasil dihapus.');
+      setExpenseDeleteTarget(null);
+      await loadReports();
+    } catch (error) {
+      setExpenseDeleteError(
+        error?.response?.data?.message || error?.message || 'Gagal menghapus pengeluaran. Coba lagi.'
+      );
+    } finally {
+      setExpenseDeleting(false);
     }
   }
 
@@ -782,9 +805,16 @@ export default function Reports() {
                     {formatRupiah(occupancy?.fullRevenue ?? 0)}
                   </span>
                   <span className="text-xs font-medium text-primary-600 tabular-nums">
-                    {(occupancy?.vacantPotential ?? 0) > 0
-                      ? `+${formatRupiah(occupancy.vacantPotential)}/bln kamar kosong`
-                      : 'Kapasitas penuh tercapai'}
+                    {(occupancy?.totalRooms ?? 0) > 0 &&
+                    (occupancy?.occupiedCount ?? 0) >= occupancy.totalRooms
+                      ? 'Kapasitas penuh tercapai'
+                      : (occupancy?.availableCount ?? 0) > 0
+                        ? (occupancy?.vacantPotential ?? 0) > 0
+                          ? `+${formatRupiah(occupancy.vacantPotential)}/bln kamar kosong`
+                          : `${occupancy.availableCount} kamar kosong siap sewa`
+                        : (occupancy?.repairCount ?? 0) > 0
+                          ? `${occupancy.repairCount} kamar kosong sedang perbaikan`
+                          : 'Belum ada kamar terdaftar'}
                   </span>
                 </div>
               </div>
@@ -863,8 +893,19 @@ export default function Reports() {
                               </p>
                             </div>
                           </div>
-                          <span className="text-sm font-bold text-status-late tabular-nums whitespace-nowrap">
-                            -{formatRupiah(item.jumlah)}
+                          <span className="flex items-center gap-1 shrink-0">
+                            <span className="text-sm font-bold text-status-late tabular-nums whitespace-nowrap">
+                              -{formatRupiah(item.jumlah)}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Hapus pengeluaran ${item.keterangan}`}
+                              title="Hapus pengeluaran"
+                              onClick={() => { setExpenseDeleteError(''); setExpenseDeleteTarget(item); }}
+                              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted transition-colors hover:bg-status-late-bg hover:text-status-late cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
                           </span>
                         </div>
                       );
@@ -1004,6 +1045,26 @@ export default function Reports() {
             </Card>
           </div>
         </>
+      )}
+
+      {expenseDeleteTarget && (
+        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Konfirmasi hapus pengeluaran" onClick={() => !expenseDeleting && setExpenseDeleteTarget(null)}>
+          <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+            <h2 className="text-lg font-bold text-ink">Hapus pengeluaran ini?</h2>
+            <p className="mt-2 text-sm leading-relaxed text-muted">
+              {expenseDeleteTarget.keterangan} sebesar{' '}
+              <strong className="text-ink">{formatRupiah(expenseDeleteTarget.jumlah)}</strong>{' '}
+              akan dihapus permanen dari laporan. Gunakan untuk data tes atau salah input.
+            </p>
+            {expenseDeleteError && <p role="alert" className="mt-3 rounded-control bg-status-late-bg px-3 py-2 text-sm text-status-late">{expenseDeleteError}</p>}
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" disabled={expenseDeleting} onClick={() => setExpenseDeleteTarget(null)}>Batal</Button>
+              <Button type="button" variant="danger" disabled={expenseDeleting} onClick={confirmDeleteExpense}>
+                {expenseDeleting ? 'Menghapus…' : 'Ya, Hapus'}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {expenseModalOpen && (

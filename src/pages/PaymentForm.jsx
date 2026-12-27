@@ -25,7 +25,7 @@ import Select from '../components/Select'
 import StatusBadge from '../components/StatusBadge'
 import Textarea from '../components/Textarea'
 import { useAuth } from '../context/auth-context'
-import { formatDate, formatMonthYear, formatRupiah } from '../utils/format'
+import { formatDate, formatInvoiceNumber, formatMonthYear, formatRupiah } from '../utils/format'
 import { openWhatsApp } from '../utils/whatsapp'
 
 const PAYMENT_METHODS = [
@@ -564,7 +564,7 @@ export default function PaymentForm() {
                     className="block truncate text-sm leading-[22px] font-semibold text-primary-700"
                     title={invoice.id}
                   >
-                    INV-{String(invoice.id).slice(-6).toUpperCase()}
+                    {formatInvoiceNumber(invoice.id)}
                   </span>
                 </div>
                 <div>
@@ -983,8 +983,8 @@ export default function PaymentForm() {
             <div className="bg-surface-container-low rounded-xl p-3 mb-4 space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-muted shrink-0">Tagihan Terkait</span>
-                <span className="font-semibold text-primary-700 text-right break-all">
-                  {invoice.id}
+                <span className="font-semibold text-primary-700 text-right" title={invoice.id}>
+                  {formatInvoiceNumber(invoice.id)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs">
@@ -1094,7 +1094,7 @@ export default function PaymentForm() {
                 <span>Dokumen digital CeKost System</span>
               </div>
               <span className="font-mono truncate max-w-[45%] text-right" title={invoice.id}>
-                ID: {invoice.id}
+                {formatInvoiceNumber(invoice.id)}
               </span>
             </div>
           </Card>

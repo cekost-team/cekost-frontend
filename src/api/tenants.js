@@ -378,9 +378,13 @@ export async function updateTenant(id, payload) {
       }
     }
     
+    const normalizedPayload = {
+      ...payload,
+      ...(payload.status ? { status: payload.status === 'keluar' ? 'pindah' : payload.status } : {}),
+    }
     const updated = { 
       ...tenantsStore[idx], 
-      ...payload,
+      ...normalizedPayload,
       ...roomDetails,
       jatuhTempo: Number(payload.jatuhTempo ?? payload.tanggalJatuhTempo) || tenantsStore[idx].jatuhTempo,
       hargaSewa: Number(payload.hargaSewa) || tenantsStore[idx].hargaSewa,
@@ -417,6 +421,24 @@ export async function checkoutTenant(id, tanggalKeluar = new Date().toISOString(
     }
   }
   const { data } = await axios.post(`/tenants/${id}/checkout`, { tanggalKeluar })
+  return data
+}
+
+export async function deleteTenant(id) {
+  if (USE_DUMMY) {
+    await wait(250)
+    const target = tenantsStore.find((t) => t.id === id)
+    if (!target) throw new Error('Penghuni tidak ditemukan.')
+    if (target.status === 'aktif') {
+      throw new Error('Penghuni masih aktif. Check-out dulu sebelum menghapus datanya.')
+    }
+    tenantsStore = tenantsStore.filter((t) => t.id !== id)
+    return {
+      success: true,
+      message: `Data penghuni ${target.nama} beserta tagihan dan pembayarannya berhasil dihapus`,
+    }
+  }
+  const { data } = await axios.delete(`/tenants/${id}`)
   return data
 }
 

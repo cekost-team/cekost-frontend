@@ -40,12 +40,15 @@ export default function TenantForm() {
   const [email, setEmail] = useState('')
   const [buatAkun, setBuatAkun] = useState(false)
   const [passwordAwal, setPasswordAwal] = useState('')
-  const [roomId, setRoomId] = useState(() => location.state?.kamarId ? String(location.state.kamarId) : '')
+  const initialRoomId = location.state?.kamarId ? String(location.state.kamarId) : ''
+  const [roomId, setRoomId] = useState(initialRoomId)
   const [tanggalMasuk, setTanggalMasuk] = useState(() => new Date().toISOString().slice(0, 10))
   const [tanggalJatuhTempo, setTanggalJatuhTempo] = useState('5')
   const [hargaSewa, setHargaSewa] = useState(0)
   const [deposit, setDeposit] = useState(0)
   const [status, setStatus] = useState('aktif')
+  const [pembayaranPertama, setPembayaranPertama] = useState(false)
+  const [metodePembayaranPertama, setMetodePembayaranPertama] = useState('Tunai')
   const [catatan, setCatatan] = useState('')
   const [selectedRoomDetails, setSelectedRoomDetails] = useState(null)
 
@@ -99,6 +102,16 @@ export default function TenantForm() {
           }
         } else if (!ignore) {
           setTanggalMasuk(new Date().toISOString().slice(0, 10))
+          // Kamar yang sudah terpilih dari halaman Kamar: harga sewa dan
+          // deposit langsung terisi dari kamar itu, tidak kosong.
+          const preselected = selectableRooms.find(
+            (r) => String(r.id) === initialRoomId
+          )
+          if (preselected) {
+            setSelectedRoomDetails(preselected)
+            setHargaSewa(Number(preselected.harga ?? preselected.hargaDasar) || 0)
+            setDeposit(Number(preselected.deposit) || 0)
+          }
         }
       } catch {
         if (!ignore && isEdit) setNotFound(true)
@@ -111,7 +124,7 @@ export default function TenantForm() {
     return () => {
       ignore = true
     }
-  }, [id, isEdit])
+  }, [id, isEdit, initialRoomId])
 
   const parseDigits = (val) => Number(String(val || '').replace(/\D/g, '')) || 0
 
@@ -194,7 +207,9 @@ export default function TenantForm() {
       jatuhTempo: dueDay,
       hargaSewa,
       deposit,
-      status,
+      status: isEdit ? (status === 'keluar' ? 'pindah' : status) : 'aktif',
+      pembayaranPertamaSudahDiterima: !isEdit && pembayaranPertama,
+      metodePembayaranPertama,
       catatan: catatan.trim(),
     }
 
@@ -245,7 +260,7 @@ export default function TenantForm() {
     )
   }
 
-  const selectedRoom = selectedRoomDetails || rooms.find((r) => r.id === roomId)
+  const selectedRoom = selectedRoomDetails || rooms.find((r) => String(r.id) === String(roomId))
   const previewTitle = nama.trim() ? nama.trim() : 'Nama Penghuni'
   const previewRoom = selectedRoom ? `Kamar ${selectedRoom.nomor}` : 'Belum dipilih kamar'
   const previewPrice = hargaSewa > 0 ? formatRupiah(hargaSewa) : 'Rp 0'
@@ -434,7 +449,7 @@ export default function TenantForm() {
                   if (errors.roomId) setErrors((prev) => ({ ...prev, roomId: '' }))
                   
                   // Auto-fill price and room details from selected room
-                  const selectedRoom = rooms.find((r) => r.id === newRoomId)
+                  const selectedRoom = rooms.find((r) => String(r.id) === String(newRoomId))
                   if (selectedRoom) {
                     setSelectedRoomDetails(selectedRoom)
                     setHargaSewa(Number(selectedRoom.harga ?? selectedRoom.hargaDasar) || 0)
@@ -521,6 +536,7 @@ export default function TenantForm() {
               <span className="text-[11px] leading-4 font-semibold px-2.5 py-1 rounded-full bg-surface-container text-muted shrink-0">Langkah 3/3</span>
             </div>
 
+            {isEdit ? (
             <div className="flex flex-col gap-1.5">
               <span className="text-sm leading-[22px] font-semibold text-ink">Status Penghuni</span>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -544,6 +560,39 @@ export default function TenantForm() {
                 })}
               </div>
             </div>
+            ) : (
+            <div className="flex flex-col gap-3">
+              <label className="flex items-start gap-2.5 text-sm text-ink cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={pembayaranPertama}
+                  onChange={(e) => setPembayaranPertama(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-primary-600"
+                />
+                <span>
+                  <span className="block font-semibold">Pembayaran pertama sudah diterima</span>
+                  <span className="block text-xs text-muted mt-0.5">
+                    Centang hanya bila penghuni benar-benar sudah membayar sewa pertama.
+                    Bila tidak dicentang, tagihan pertama terbit belum bayar dan tidak
+                    ada pemasukan yang tercatat.
+                  </span>
+                </span>
+              </label>
+              {pembayaranPertama && (
+                <Select
+                  id="inputMetodePembayaranPertama"
+                  label="Metode Pembayaran Pertama"
+                  value={metodePembayaranPertama}
+                  onChange={(e) => setMetodePembayaranPertama(e.target.value)}
+                >
+                  <option value="Tunai">Tunai</option>
+                  <option value="Transfer bank">Transfer bank</option>
+                  <option value="QRIS">QRIS</option>
+                  <option value="Dompet digital">Dompet digital</option>
+                </Select>
+              )}
+            </div>
+            )}
 
             <div className="flex flex-col gap-1.5">
               <span className="text-sm leading-[22px] font-semibold text-ink">Catatan Internal</span>

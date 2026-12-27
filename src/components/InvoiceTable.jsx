@@ -8,7 +8,7 @@ import {
 import Button from './Button'
 import Card from './Card'
 import StatusBadge from './StatusBadge'
-import { formatDate, formatRupiah } from '../utils/format'
+import { formatDate, formatInvoiceNumber, formatRupiah } from '../utils/format'
 
 function getInitials(name) {
   if (!name) return '?'
@@ -92,8 +92,8 @@ export default function InvoiceTable({
                   {/* Invoice & Tanggal */}
                   <td className="py-3 px-4">
                     <div className="flex flex-col">
-                      <span className="text-sm leading-[22px] font-semibold text-primary-700">
-                        {inv.id}
+                      <span className="text-sm leading-[22px] font-semibold text-primary-700" title={inv.id}>
+                        {formatInvoiceNumber(inv.id)}
                       </span>
                       <span className="text-xs leading-[18px] text-muted">
                         {formatDate(inv.tanggalTerbit || inv.jatuhTempo)}
@@ -222,7 +222,7 @@ export default function InvoiceTable({
                         </Button>
                         <button
                           type="button"
-                          aria-label={`Detail tagihan ${inv.id}`}
+                          aria-label={`Detail tagihan ${formatInvoiceNumber(inv.id)}`}
                           title="Detail Invoice"
                           onClick={() => onDetail?.(inv)}
                           className="min-w-[44px] min-h-[44px] lg:min-w-0 lg:min-h-0 lg:w-8 lg:h-8 rounded-lg flex items-center justify-center text-muted hover:bg-surface-container-high hover:text-ink transition-colors cursor-pointer"

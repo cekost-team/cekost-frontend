@@ -56,3 +56,38 @@ export function formatPhone(phone) {
   if (local.length >= 10) return `${local.slice(0, 4)}-${local.slice(4, 8)}-${local.slice(8)}`;
   return local || '-';
 }
+
+// Nomor tagihan yang enak dibaca: ObjectId hex mentah tidak ditampilkan.
+// "507f1f77bcf86cd799439011" -> "INV-439011"
+export function formatInvoiceNumber(id) {
+  const text = String(id || '').trim();
+  if (!text) return '-';
+  if (/^INV-/i.test(text)) return text.toUpperCase();
+  return `INV-${text.slice(-6).toUpperCase()}`;
+}
+
+// Jam selalu WIB (Asia/Jakarta), apa pun zona waktu perangkat/browser,
+// supaya jam notifikasi dan pembayaran tidak meleset.
+export function formatTimeWib(dateInput) {
+  const date = parseDate(dateInput);
+  if (!date) return '-';
+  const time = new Intl.DateTimeFormat('id-ID', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Jakarta',
+  }).format(date).replace('.', ':');
+  return `${time} WIB`;
+}
+
+export function formatDateTimeWib(dateInput) {
+  const date = parseDate(dateInput);
+  if (!date) return '-';
+  const datePart = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(date);
+  return `${datePart}, ${formatTimeWib(date)}`;
+}

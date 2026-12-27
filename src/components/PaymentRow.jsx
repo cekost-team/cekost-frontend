@@ -1,26 +1,9 @@
 import { CheckCircle2 } from 'lucide-react'
 import StatusBadge from './StatusBadge'
-import { formatRupiah } from '../utils/format'
+import { formatDateTimeWib, formatRupiah } from '../utils/format'
 
 function formatShortDateTime(dateInput) {
-  if (!dateInput) return '-'
-  const parsed = new Date(dateInput)
-  if (isNaN(parsed.getTime())) return '-'
-
-  const datePart = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-  }).format(parsed)
-
-  const timePart = new Intl.DateTimeFormat('id-ID', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
-    .format(parsed)
-    .replace('.', ':')
-
-  return `${datePart}, ${timePart}`
+  return formatDateTimeWib(dateInput)
 }
 
 /**

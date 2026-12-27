@@ -39,7 +39,7 @@ import {
 import { getMyTenant } from '../../api/tenants';
 import { getTenantSummary } from '../../api/dashboard';
 import { useAuth } from '../../context/auth-context';
-import { formatDate, formatMonthYear, formatRupiah } from '../../utils/format';
+import { formatDate, formatInvoiceNumber, formatMonthYear, formatRupiah } from '../../utils/format';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { printDocument } from '../../utils/printDocument';
 import {
@@ -636,8 +636,8 @@ export default function TenantInvoices() {
                     </strong>
                   </span>
                   <span className="text-line">&bull;</span>
-                  <span className="font-mono text-[11px]">
-                    {activeInvoice.id}
+                  <span className="font-mono text-[11px]" title={activeInvoice.id}>
+                    {formatInvoiceNumber(activeInvoice.id)}
                   </span>
                 </div>
               </div>
@@ -752,9 +752,9 @@ export default function TenantInvoices() {
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="text-muted">ID Transaksi:</span>
-            <span className="px-2 py-0.5 bg-surface rounded font-mono font-semibold text-ink">
-              {activeInvoice?.id || '-'}
+            <span className="text-muted">No. Tagihan:</span>
+            <span className="px-2 py-0.5 bg-surface rounded font-mono font-semibold text-ink" title={activeInvoice?.id || ''}>
+              {activeInvoice ? formatInvoiceNumber(activeInvoice.id) : '-'}
             </span>
           </div>
         </div>
