@@ -182,11 +182,20 @@ export default function RoomForm() {
     async function loadFormData() {
       setLoadingInitial(true)
       setNotFound(false)
+      let suggestedNomor = ''
 
       try {
         const listRes = await getRooms()
         const allRooms = Array.isArray(listRes) ? listRes : listRes?.data || []
         if (!ignore) setExistingRooms(allRooms)
+        // Nomor saran = nomor numerik terbesar + 1, dan langsung diisi
+        // ke form (bukan cuma placeholder) supaya validasi tidak bilang
+        // nomor wajib diisi padahal sarannya sudah tampil.
+        const maxNomor = allRooms.reduce((max, room) => {
+          const numeric = Number.parseInt(String(room.nomor || ''), 10)
+          return Number.isFinite(numeric) ? Math.max(max, numeric) : max
+        }, 0)
+        suggestedNomor = String(maxNomor + 1).padStart(2, '0')
 
         if (isEdit) {
           const roomRes = await getRoom(id)
@@ -246,9 +255,10 @@ export default function RoomForm() {
             )
           }
         } else if (!ignore) {
+          setNomor(suggestedNomor)
           setInitialSnapshot(
             JSON.stringify({
-              nomor: '',
+              nomor: suggestedNomor,
               ukuran: '',
               lantai: 1,
               tipe: '',
@@ -273,7 +283,7 @@ export default function RoomForm() {
               if (!draft || typeof draft !== 'object') {
                 setDraftNotice('Draf sebelumnya tidak dapat dibaca.')
               } else {
-                setNomor(typeof draft.nomor === 'string' ? draft.nomor : '')
+                setNomor(typeof draft.nomor === 'string' && draft.nomor ? draft.nomor : suggestedNomor)
                 setUkuran(typeof draft.ukuran === 'string' ? draft.ukuran : '')
                 setLantai(Number(draft.lantai) || 1)
                 setTipe(typeof draft.tipe === 'string' ? draft.tipe : '')
@@ -666,7 +676,12 @@ export default function RoomForm() {
     )
   }
 
-  const nextUnitNumber = existingRooms.length + 1
+  const nextUnitNumber =
+    existingRooms.reduce((max, room) => {
+      const numeric = Number.parseInt(String(room.nomor || ''), 10)
+      return Number.isFinite(numeric) ? Math.max(max, numeric) : max
+    }, 0) + 1
+  const suggestedNomorLabel = String(nextUnitNumber).padStart(2, '0')
   const occupiedCount = existingRooms.filter((r) => r.status === 'terisi').length
   const totalCount = existingRooms.length
   const previewTitle = nomor.trim() ? `Kamar ${nomor.trim()}` : 'Kamar --'
@@ -773,7 +788,7 @@ export default function RoomForm() {
                 id="inputNomorKamar"
                 label="Nomor / Kode Kamar"
                 prefix="Kamar"
-                placeholder="13"
+                placeholder={suggestedNomorLabel}
                 maxLength={6}
                 value={nomor}
                 onChange={(e) => {
@@ -781,7 +796,7 @@ export default function RoomForm() {
                   if (errors.nomor) setErrors((prev) => ({ ...prev, nomor: '' }))
                 }}
                 error={errors.nomor}
-                helperText="Otomatis terurut melanjutkan kamar terakhir (Kamar 12)."
+                helperText={`Nomor berikutnya yang disarankan: Kamar ${suggestedNomorLabel}. Bisa diganti bila perlu.`}
                 required
               />
 

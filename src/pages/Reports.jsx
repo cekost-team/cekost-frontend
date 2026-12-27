@@ -716,10 +716,25 @@ export default function Reports() {
                       Total kapasitas {occupancy?.totalRooms ?? 0} kamar tidur
                     </p>
                   </div>
-                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-status-paid-bg text-status-paid shrink-0">
-                    {(occupancy?.occupancyPct ?? 0) >= 80
-                      ? 'Optimal'
-                      : 'Tersedia'}
+                  <span
+                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${
+                      (occupancy?.availableCount ?? 0) > 0
+                        ? 'bg-status-paid-bg text-status-paid'
+                        : (occupancy?.totalRooms ?? 0) > 0 &&
+                            (occupancy?.occupiedCount ?? 0) >= occupancy.totalRooms
+                          ? 'bg-primary-100 text-primary-700'
+                          : 'bg-status-repair-bg text-status-repair'
+                    }`}
+                  >
+                    {(occupancy?.totalRooms ?? 0) === 0
+                      ? 'Belum ada kamar'
+                      : (occupancy?.availableCount ?? 0) > 0
+                        ? (occupancy?.occupancyPct ?? 0) >= 80
+                          ? 'Optimal'
+                          : 'Tersedia'
+                        : (occupancy?.occupiedCount ?? 0) >= occupancy.totalRooms
+                          ? 'Penuh'
+                          : 'Perbaikan'}
                   </span>
                 </div>
 
