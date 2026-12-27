@@ -19,7 +19,6 @@ import {
   QrCode,
   RotateCcw,
   ShieldCheck,
-  Sparkles,
   Upload,
   Wallet,
   Wifi,
@@ -43,6 +42,13 @@ import { useAuth } from '../../context/auth-context';
 import { formatDate, formatMonthYear, formatRupiah } from '../../utils/format';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { printDocument } from '../../utils/printDocument';
+import {
+  buildWifiSsid,
+  facilityName,
+  findWifiFacility,
+  resolveRoomFacilities,
+  resolveRoomUtility,
+} from '../../utils/roomFacilities';
 
 function getCurrentPeriodKey() {
   const now = new Date();
@@ -327,6 +333,65 @@ export default function TenantInvoices() {
   const tenantFirstName = (user?.name || tenant?.nama || 'Penghuni')
     .trim()
     .split(/\s+/)[0];
+
+  // Komponen layanan mengikuti pengaturan kamar yang sebenarnya:
+  // Wi-Fi hanya tampil bila fasilitas Wi-Fi dicentang di kamar, dan
+  // SSID-nya memakai nama kos yang didaftarkan pemilik.
+  const roomFacilities = resolveRoomFacilities(tenant, tenantSummary);
+  const wifiFacility = findWifiFacility(roomFacilities);
+  const roomUtility = resolveRoomUtility(tenant, tenantSummary);
+  const wifiSsid = buildWifiSsid(
+    tenantSummary?.propertyName || tenant?.namaKos,
+    floorNumber
+  );
+  const serviceComponents = [
+    ...(roomUtility === 'include'
+      ? [
+          {
+            Icon: Droplets,
+            iconClass: 'text-status-paid',
+            title: 'Fasilitas Listrik & Air Bersih',
+            desc: 'Pemakaian wajar tanpa alat pemanas tambahan',
+            badge: 'Termasuk',
+          },
+        ]
+      : roomUtility === 'iuran'
+        ? [
+            {
+              Icon: Droplets,
+              iconClass: 'text-status-paid',
+              title: 'Listrik & Air (Iuran Flat)',
+              desc: 'Iuran utilitas Rp75.000/bulan sudah masuk total sewa',
+              badge: 'Termasuk',
+            },
+          ]
+        : roomUtility === 'token'
+          ? [
+              {
+                Icon: Droplets,
+                iconClass: 'text-muted',
+                title: 'Listrik Token Mandiri',
+                desc: 'Token listrik dibayar sendiri oleh penghuni',
+                badge: 'Mandiri',
+              },
+            ]
+          : []),
+    ...(wifiFacility
+      ? [
+          {
+            Icon: Wifi,
+            iconClass: 'text-primary-600',
+            title: /internet/i.test(facilityName(wifiFacility))
+              ? facilityName(wifiFacility)
+              : `Internet ${facilityName(wifiFacility)}`,
+            desc: wifiSsid
+              ? `Akses tanpa batas SSID ${wifiSsid}`
+              : `Akses internet kos lantai ${floorNumber}`,
+            badge: 'Termasuk',
+          },
+        ]
+      : []),
+  ];
 
   function handleScrollToPaymentBox(invoice) {
     if (invoice?.id) setSelectedInvoiceId(String(invoice.id));
@@ -728,26 +793,7 @@ export default function TenantInvoices() {
                       </span>
                     </div>
 
-                    {[
-                      {
-                        Icon: Droplets,
-                        iconClass: 'text-status-paid',
-                        title: 'Fasilitas Listrik & Air Bersih',
-                        desc: 'Pemakaian wajar tanpa alat pemanas tambahan',
-                      },
-                      {
-                        Icon: Wifi,
-                        iconClass: 'text-primary-600',
-                        title: 'Internet Wi-Fi 50 Mbps',
-                        desc: `Akses tanpa batas SSID KosMelatiAsri_Lt${floorNumber}`,
-                      },
-                      {
-                        Icon: Sparkles,
-                        iconClass: 'text-muted',
-                        title: 'Iuran Sampah & Kebersihan Koridor',
-                        desc: 'Pemeliharaan area publik harian',
-                      },
-                    ].map(({ Icon, iconClass, title, desc }) => (
+                    {serviceComponents.map(({ Icon, iconClass, title, desc, badge }) => (
                       <div
                         key={title}
                         className="flex items-center justify-between p-3 rounded-lg bg-surface gap-3"
@@ -764,8 +810,14 @@ export default function TenantInvoices() {
                             </p>
                           </div>
                         </div>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-status-paid-bg text-status-paid shrink-0">
-                          Termasuk
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+                            badge === 'Termasuk'
+                              ? 'bg-status-paid-bg text-status-paid'
+                              : 'bg-surface-container-low text-muted'
+                          }`}
+                        >
+                          {badge}
                         </span>
                       </div>
                     ))}

@@ -108,6 +108,7 @@ const dummyTenantSummary = {
     billingCycle: 'Tiap tanggal 1',
     entryDate: '2026-01-01',
     status: 'aktif',
+    utilitas: 'include',
     facilities: [
       'AC 0.5 PK',
       'Kamar Mandi Dalam',

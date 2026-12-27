@@ -39,6 +39,14 @@ import { useAuth } from '../../context/auth-context';
 import { formatDate, formatMonthYear, formatRupiah } from '../../utils/format';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { printDocument } from '../../utils/printDocument';
+import {
+  buildWifiSsid,
+  facilityName,
+  findFacility,
+  findWifiFacility,
+  resolveRoomFacilities,
+  resolveRoomUtility,
+} from '../../utils/roomFacilities';
 
 function getCurrentPeriodKey() {
   const now = new Date();
@@ -189,6 +197,35 @@ export default function TenantHome() {
     .map((part) => part[0].toUpperCase())
     .join('');
   const ownerPhone = tenantSummary?.ownerPhone || '';
+  // Fasilitas yang ditampilkan mengikuti centang fasilitas di kamar,
+  // bukan daftar contoh. SSID memakai nama kos yang didaftarkan pemilik.
+  const roomFacilities = resolveRoomFacilities(tenant, tenantSummary);
+  const wifiFacility = findWifiFacility(roomFacilities);
+  const roomUtility = resolveRoomUtility(tenant, tenantSummary);
+  const wifiSsid = buildWifiSsid(
+    tenantSummary?.propertyName || tenant?.namaKos,
+    floorNumber
+  );
+  const hasKmDalam = Boolean(
+    findFacility(roomFacilities, /km dalam|kamar mandi dalam/i)
+  );
+  const hasSpringbed = Boolean(
+    findFacility(roomFacilities, /springbed|kasur/i)
+  );
+  const includedServices = [
+    ...(roomUtility === 'include'
+      ? ['Listrik & Pemakaian Air']
+      : roomUtility === 'iuran'
+        ? ['Listrik & Air (Iuran Flat Rp75.000/bulan)']
+        : []),
+    ...(wifiFacility
+      ? [
+          /internet/i.test(facilityName(wifiFacility))
+            ? facilityName(wifiFacility)
+            : `Internet ${facilityName(wifiFacility)}`,
+        ]
+      : []),
+  ];
   const contractStartLabel = tenant?.tanggalMasuk
     ? formatDate(tenant.tanggalMasuk)
     : '-';
@@ -231,7 +268,9 @@ export default function TenantHome() {
 
   function handleAskWifi() {
     contactOwner(
-      `Halo ${ownerName}, saya penghuni Kamar ${roomNumber}. Boleh info nama jaringan dan kata sandi WiFi kos?`
+      wifiSsid
+        ? `Halo ${ownerName}, saya penghuni Kamar ${roomNumber}. Boleh info kata sandi WiFi ${wifiSsid}?`
+        : `Halo ${ownerName}, saya penghuni Kamar ${roomNumber}. Boleh info nama jaringan dan kata sandi WiFi kos?`
     );
   }
 
@@ -368,29 +407,40 @@ export default function TenantHome() {
               <p className="text-sm text-muted mt-0.5">Tipe {roomType}</p>
             </div>
 
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
-                <Bath className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
-                <span>KM Dalam</span>
-              </span>
-              {roomType.toLowerCase().includes('ac') && (
-                <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
-                  <Wind className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
-                  <span>AC</span>
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
-                <BedDouble
-                  className="h-3.5 w-3.5 text-primary-600"
-                  aria-hidden="true"
-                />
-                <span>Springbed</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
-                <Wifi className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
-                <span>Wi-Fi 50M</span>
-              </span>
-            </div>
+            {(hasKmDalam ||
+              roomType.toLowerCase().includes('ac') ||
+              hasSpringbed ||
+              wifiFacility) && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {hasKmDalam && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
+                    <Bath className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+                    <span>KM Dalam</span>
+                  </span>
+                )}
+                {roomType.toLowerCase().includes('ac') && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
+                    <Wind className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+                    <span>AC</span>
+                  </span>
+                )}
+                {hasSpringbed && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
+                    <BedDouble
+                      className="h-3.5 w-3.5 text-primary-600"
+                      aria-hidden="true"
+                    />
+                    <span>Springbed</span>
+                  </span>
+                )}
+                {wifiFacility && (
+                  <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-surface-container-low text-ink text-xs font-medium">
+                    <Wifi className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+                    <span>{facilityName(wifiFacility)}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="mt-5 -mx-5 -mb-5 bg-surface-container-low/70 px-5 py-3 flex items-center justify-between gap-2 text-xs text-muted border-t border-line/50">
@@ -563,11 +613,7 @@ export default function TenantHome() {
                       </span>
                     </div>
 
-                    {[
-                      'Listrik & Pemakaian Air',
-                      'Internet Wi-Fi Cepat 50 Mbps',
-                      'Iuran Kebersihan Lingkungan',
-                    ].map((itemLabel) => (
+                    {includedServices.map((itemLabel) => (
                       <div
                         key={itemLabel}
                         className="flex items-center justify-between py-1 text-xs text-muted gap-2"
@@ -846,7 +892,7 @@ export default function TenantHome() {
 
       {/* Section 3: Fasilitas Kos & Kontak Penting */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Kiri: Akses Internet & Jadwal Kos */}
+        {/* Kiri: Akses Internet (bila dicentang) & Jadwal Kos */}
         <Card className="p-5 sm:p-6 flex flex-col justify-between gap-4">
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2">
@@ -855,41 +901,54 @@ export default function TenantHome() {
                   Fasilitas Bersama
                 </span>
                 <h3 className="text-lg leading-[26px] font-bold text-ink">
-                  Akses Internet &amp; Jadwal Kos
+                  {wifiFacility ? 'Akses Internet & Jadwal Kos' : 'Jadwal Kos'}
                 </h3>
               </div>
               <div className="h-10 w-10 rounded-control bg-primary-50 flex items-center justify-center text-primary-600 shrink-0">
-                <Wifi className="h-5 w-5" aria-hidden="true" />
+                {wifiFacility ? (
+                  <Wifi className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <Trash2 className="h-5 w-5" aria-hidden="true" />
+                )}
               </div>
             </div>
 
-            <div className="p-4 rounded-card bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <span className="text-[11px] font-semibold uppercase text-muted">
-                  WiFi Kos
-                </span>
-                <p className="text-sm text-muted flex items-start gap-1.5">
-                  <Router
-                    className="h-4 w-4 text-primary-600 mt-0.5 shrink-0"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    Nama jaringan dan kata sandi WiFi diberikan langsung oleh
-                    pemilik kos demi keamanan bersama.
+            {wifiFacility && (
+              <div className="p-4 rounded-card bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <span className="text-[11px] font-semibold uppercase text-muted">
+                    WiFi Kos
                   </span>
-                </p>
-              </div>
+                  <p className="text-sm text-muted flex items-start gap-1.5">
+                    <Router
+                      className="h-4 w-4 text-primary-600 mt-0.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {wifiSsid ? (
+                        <>
+                          SSID <strong className="text-ink">{wifiSsid}</strong>.
+                          Kata sandinya diberikan langsung oleh pemilik kos
+                          demi keamanan bersama.
+                        </>
+                      ) : (
+                        'Nama jaringan dan kata sandi WiFi diberikan langsung oleh pemilik kos demi keamanan bersama.'
+                      )}
+                    </span>
+                  </p>
+                </div>
 
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={handleAskWifi}
-                className="self-start sm:self-auto min-h-[44px] lg:min-h-[36px] shrink-0"
-              >
-                <MessageSquare className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
-                <span>Minta Info WiFi</span>
-              </Button>
-            </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleAskWifi}
+                  className="self-start sm:self-auto min-h-[44px] lg:min-h-[36px] shrink-0"
+                >
+                  <MessageSquare className="h-3.5 w-3.5 text-primary-600" aria-hidden="true" />
+                  <span>Minta Info WiFi</span>
+                </Button>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="p-3 rounded-control bg-surface-container-low flex items-start gap-2.5">
