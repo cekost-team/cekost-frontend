@@ -681,7 +681,7 @@ export default function RoomForm() {
     finalMonthlyRent > 0 ? formatRupiah(finalMonthlyRent) : 'Rp 0'
   const previewOmsetM =
     finalMonthlyRent > 0
-      ? `+Rp ${(finalMonthlyRent / 1000000).toFixed(1)}M`
+      ? `+Rp ${(finalMonthlyRent / 1000000).toFixed(1).replace('.', ',')} jt`
       : '+Rp 0'
   const statusBadgeKey = isOccupiedLocked ? 'terisi' : status
   const tipeErrorId = 'tipe-kamar-error'
