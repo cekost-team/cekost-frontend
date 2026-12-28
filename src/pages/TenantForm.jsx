@@ -632,7 +632,7 @@ export default function TenantForm() {
           <Card padding="none" className="overflow-hidden shadow-md border-0 rounded-xl">
             <div className="relative w-full h-32 bg-surface-container overflow-hidden">
               <div className="absolute top-3 left-3 flex items-center gap-1.5">
-                <StatusBadge status={status} />
+                <StatusBadge status={isEdit ? status : pembayaranPertama ? 'aktif' : 'menunggu'} />
                 <span className="px-2 py-1 rounded-full bg-surface/90 text-ink text-[11px] leading-4 font-semibold shadow-sm">
                   {selectedRoom ? `Lantai ${selectedRoom.lantai}` : 'Belum ada kamar'}
                 </span>
@@ -670,7 +670,17 @@ export default function TenantForm() {
                 </div>
                 <div className="p-2 rounded-lg bg-surface-container">
                   <span className="text-muted">Status</span>
-                  <p className="font-semibold text-ink mt-0.5 capitalize">{status}</p>
+                  <p className="font-semibold text-ink mt-0.5">
+                    {isEdit
+                      ? status === 'menunggu'
+                        ? 'Menunggu Pembayaran'
+                        : status === 'pindah'
+                          ? 'Pindah'
+                          : 'Aktif'
+                      : pembayaranPertama
+                        ? 'Aktif'
+                        : 'Menunggu Pembayaran'}
+                  </p>
                 </div>
               </div>
 

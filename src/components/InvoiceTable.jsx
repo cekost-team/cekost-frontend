@@ -70,7 +70,7 @@ export default function InvoiceTable({
               const isLate = inv.status === 'telat'
               const isPartial = inv.status === 'sebagian'
               const isUnpaid = inv.status === 'belum_bayar'
-              const isPaid = inv.status === 'lunas'
+              const isPaid = inv.status === 'lunas' || inv.status === 'dibatalkan'
               const lastPayment =
                 inv.pembayaran && inv.pembayaran.length > 0
                   ? inv.pembayaran[inv.pembayaran.length - 1]
@@ -92,7 +92,7 @@ export default function InvoiceTable({
                   {/* Invoice & Tanggal */}
                   <td className="py-3 px-4">
                     <div className="flex flex-col">
-                      <span className="text-sm leading-[22px] font-semibold text-primary-700" title={inv.id}>
+                      <span className="whitespace-nowrap text-sm leading-[22px] font-semibold text-primary-700" title={inv.id}>
                         {formatInvoiceNumber(inv.id)}
                       </span>
                       <span className="text-xs leading-[18px] text-muted">

@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { checkoutTenant, deleteTenant, getTenants, updateTenant } from '../api/tenants'
+import { checkoutTenant, deleteTenant, getTenant, getTenants, updateTenant } from '../api/tenants'
 import { getRooms } from '../api/rooms'
 import { openWhatsApp } from '../utils/whatsapp'
 import Button from '../components/Button'
@@ -108,8 +108,18 @@ export default function Tenants() {
     if (tenant?.id) navigate(`/penghuni/${tenant.id}/ubah`)
   }
 
-  const handleDetailTenant = (tenant) => {
-    if (tenant) setDetailTenant(tenant)
+  const handleDetailTenant = async (tenant) => {
+    if (!tenant) return
+    setDetailTenant(tenant)
+    // Ambil data terbaru supaya detail (mis. deposit) sama persis dengan
+    // yang tampil di form edit, bukan salinan daftar yang basi.
+    try {
+      const res = await getTenant(tenant.id)
+      const fresh = res?.data || res
+      if (fresh?.id) setDetailTenant((current) => (current?.id === tenant.id ? { ...current, ...fresh } : current))
+    } catch {
+      // Detail dari daftar tetap ditampilkan.
+    }
   }
 
   // Konfirmasi check-out memakai dialog CeKost sendiri, bukan
@@ -193,11 +203,14 @@ export default function Tenants() {
   const activeTenants = tenants.filter((t) => t.status === 'aktif')
   const waitingTenants = tenants.filter((t) => t.status === 'menunggu')
   const movedTenants = tenants.filter((t) => t.status === 'pindah')
-  const overdueTenants = activeTenants.filter(
+  // Penghuni menunggu pembayaran pertama juga harus ditagih: tagihan
+  // pertamanya periode bulan masuk walau jatuh temponya bulan depan.
+  const overdueTenants = tenants.filter(
     (t) =>
-      t.tagihanTerbaru?.status === 'telat' ||
-      t.tagihanTerbaru?.status === 'sebagian' ||
-      t.tagihanTerbaru?.status === 'belum_bayar'
+      (t.status === 'aktif' || t.status === 'menunggu') &&
+      (t.tagihanTerbaru?.status === 'telat' ||
+        t.tagihanTerbaru?.status === 'sebagian' ||
+        t.tagihanTerbaru?.status === 'belum_bayar')
   )
   const paidOnTimeCount = activeTenants.filter(
     (t) => t.tagihanTerbaru?.status === 'lunas'
@@ -231,7 +244,7 @@ export default function Tenants() {
       if (statusFilter === 'menunggak') {
         const inv = t.tagihanTerbaru?.status
         if (
-          t.status !== 'aktif' ||
+          (t.status !== 'aktif' && t.status !== 'menunggu') ||
           (inv !== 'telat' && inv !== 'sebagian' && inv !== 'belum_bayar')
         ) {
           return false

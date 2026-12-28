@@ -317,7 +317,7 @@ export default function Invoices() {
           : `Jatuh tempo ${formatDate(nearestDueInvoice.jatuhTempo)}`
       }`
     : 'Tidak ada tagihan menunggu'
-  const totalRoomsCount = new Set(invoices.map((inv) => inv.kamarNomor)).size
+  const totalRoomsCount = new Set(activeInvoices.map((inv) => inv.kamarNomor)).size
 
   return (
     <>
@@ -406,7 +406,7 @@ export default function Invoices() {
                 aria-hidden="true"
               />
               <span>
-                {totalRoomsCount} Kamar ({invoices.length} Tagihan Aktif)
+                {totalRoomsCount} Kamar ({activeInvoices.length} Tagihan Aktif)
               </span>
             </span>
           }

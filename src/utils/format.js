@@ -53,7 +53,12 @@ export function formatPhone(phone) {
   if (!phone) return '-';
   const digits = String(phone).replace(/\D/g, '');
   const local = digits.startsWith('62') ? `0${digits.slice(2)}` : digits;
-  if (local.length >= 10) return `${local.slice(0, 4)}-${local.slice(4, 8)}-${local.slice(8)}`;
+  if (local.length >= 10) {
+    // Kelompok seimbang: 10 digit 4-3-3, 11 digit 4-4-3, 12 digit 4-4-4.
+    const rest = local.slice(4);
+    const midLength = Math.ceil(rest.length / 2);
+    return `${local.slice(0, 4)}-${rest.slice(0, midLength)}-${rest.slice(midLength)}`;
+  }
   return local || '-';
 }
 

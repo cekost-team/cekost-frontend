@@ -149,7 +149,7 @@ export default function TenantInvoiceTable({
                           <span className="text-sm font-semibold text-ink">
                             {formatMonthYear(`${inv.periode}-01`)}
                           </span>
-                          <span className="text-[11px] text-muted font-mono" title={inv.id}>
+                          <span className="whitespace-nowrap text-[11px] text-muted font-mono" title={inv.id}>
                             {formatInvoiceNumber(inv.id)}
                           </span>
                         </div>

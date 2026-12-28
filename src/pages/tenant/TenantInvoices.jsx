@@ -636,7 +636,7 @@ export default function TenantInvoices() {
                     </strong>
                   </span>
                   <span className="text-line">&bull;</span>
-                  <span className="font-mono text-[11px]" title={activeInvoice.id}>
+                  <span className="whitespace-nowrap font-mono text-[11px]" title={activeInvoice.id}>
                     {formatInvoiceNumber(activeInvoice.id)}
                   </span>
                 </div>
@@ -715,7 +715,7 @@ export default function TenantInvoices() {
 
           <div>
             <div className="text-[28px] leading-[36px] font-bold text-ink tabular-nums tracking-tight">
-              {formatRupiah(tenant?.deposit ?? 500000)}
+              {tenant?.deposit ? formatRupiah(tenant.deposit) : 'Tidak ada deposit tercatat'}
             </div>
             <p className="text-xs text-muted mt-1 leading-relaxed">
               Status jaminan aktif. Dana dapat dikembalikan penuh saat masa sewa
@@ -753,7 +753,7 @@ export default function TenantInvoices() {
           </div>
           <div className="flex items-center gap-1.5 text-xs">
             <span className="text-muted">No. Tagihan:</span>
-            <span className="px-2 py-0.5 bg-surface rounded font-mono font-semibold text-ink" title={activeInvoice?.id || ''}>
+            <span className="whitespace-nowrap px-2 py-0.5 bg-surface rounded font-mono font-semibold text-ink" title={activeInvoice?.id || ''}>
               {activeInvoice ? formatInvoiceNumber(activeInvoice.id) : '-'}
             </span>
           </div>

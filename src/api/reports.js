@@ -360,7 +360,7 @@ export async function getReportSummary(period) {
   } else {
     const prevYear = String(Number(prefix) - 1);
     prevPemasukan = sumPaymentsByPrefix(allInvoices, prevYear).total;
-    prevPeriodLabel = prevYear;
+    prevPeriodLabel = `Tahun ${prevYear}`;
   }
 
   const growthPercent =

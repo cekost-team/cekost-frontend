@@ -25,6 +25,7 @@ import SearchBar from '../components/SearchBar'
 import StatusBadge from '../components/StatusBadge'
 import SummaryCard from '../components/SummaryCard'
 import { useAuth } from '../context/auth-context'
+import { formatRupiah } from '../utils/format'
 
 function FloorHeader({ floor, dotClass, total, occupied, available }) {
   return (
@@ -52,11 +53,25 @@ export default function Rooms() {
   const [error, setError] = useState('')
   const [retryTrigger, setRetryTrigger] = useState(0)
 
-  const [search, setSearch] = useState('')
-  const [filterStatus, setFilterStatus] = useState('all')
-  const [filterFloor, setFilterFloor] = useState('all')
-  const [filterType, setFilterType] = useState('all')
-  const [viewMode, setViewMode] = useState('grid')
+  // Filter disimpan selama sesi supaya kembali dari Edit tidak meresetnya.
+  const savedFilters = (() => {
+    try { return JSON.parse(sessionStorage.getItem('cekost_rooms_filters') || '{}') } catch { return {} }
+  })()
+  const [search, setSearch] = useState(savedFilters.search || '')
+  const [filterStatus, setFilterStatus] = useState(savedFilters.filterStatus || 'all')
+  const [filterFloor, setFilterFloor] = useState(savedFilters.filterFloor || 'all')
+  const [filterType, setFilterType] = useState(savedFilters.filterType || 'all')
+  const [viewMode, setViewMode] = useState(savedFilters.viewMode || 'grid')
+  const [detailRoom, setDetailRoom] = useState(null)
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        'cekost_rooms_filters',
+        JSON.stringify({ search, filterStatus, filterFloor, filterType, viewMode })
+      )
+    } catch { /* filter tetap bekerja tanpa penyimpanan */ }
+  }, [search, filterStatus, filterFloor, filterType, viewMode])
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -97,7 +112,8 @@ export default function Rooms() {
   }
 
   const handleDetailRoom = (room) => {
-    navigate(`/kamar/${room.id}/ubah`)
+    // Detail Unit membuka ringkasan unit, bukan halaman Edit.
+    setDetailRoom(room)
   }
 
   const handleAddTenant = (room) => {
@@ -742,6 +758,40 @@ export default function Rooms() {
           </span>
         </div>
       </Card>
+
+      {detailRoom && (
+        <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={`Detail Kamar ${detailRoom.nomor}`} onClick={() => setDetailRoom(null)}>
+          <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-ink">Kamar {detailRoom.nomor}</h2>
+                <p className="mt-0.5 text-sm text-muted">{detailRoom.tipe || '-'} · Lantai {detailRoom.lantai || 1}</p>
+              </div>
+              <button type="button" aria-label="Tutup detail kamar" onClick={() => setDetailRoom(null)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-container-high">×</button>
+            </div>
+            <dl className="mt-4 space-y-2 text-sm">
+              {[
+                ['Status', detailRoom.status === 'dipesan' ? 'Dipesan, menunggu pembayaran' : detailRoom.status],
+                ['Penghuni', detailRoom.penghuni?.nama || detailRoom.penghuni?.namaLengkap || '-'],
+                ['Tarif sewa', formatRupiah(detailRoom.harga || 0)],
+                ['Deposit', detailRoom.deposit ? formatRupiah(detailRoom.deposit) : 'Rp 0'],
+                ['Ukuran', detailRoom.ukuran || '-'],
+                ['Fasilitas', (detailRoom.fasilitas || []).map((item) => (typeof item === 'string' ? item : item.name)).filter(Boolean).join(', ') || '-'],
+                ['Catatan', detailRoom.catatan || '-'],
+              ].map(([label, value]) => (
+                <div key={label} className="flex items-center justify-between gap-4 border-b border-line pb-2">
+                  <dt className="text-muted">{label}</dt>
+                  <dd className="text-right font-semibold capitalize text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <Button type="button" variant="secondary" onClick={() => setDetailRoom(null)}>Tutup</Button>
+              <Button type="button" variant="primary" onClick={() => { setDetailRoom(null); handleEditRoom(detailRoom) }}>Ubah Unit</Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {deleteTarget && (
         <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Hapus kamar" onClick={() => setDeleteTarget(null)}>

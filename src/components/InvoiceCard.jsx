@@ -33,7 +33,7 @@ export default function InvoiceCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <span className="text-xs font-semibold text-primary-700 block" title={invoice.id}>
+          <span className="whitespace-nowrap text-xs font-semibold text-primary-700 block" title={invoice.id}>
             {formatInvoiceNumber(invoice.id)}
           </span>
           <h3 className="text-sm leading-[22px] font-semibold text-ink truncate">
@@ -74,7 +74,7 @@ export default function InvoiceCard({
       </div>
 
       <div className="pt-2 border-t border-line flex items-center justify-end gap-2 flex-wrap">
-        {invoice.status !== 'lunas' ? (
+        {invoice.status !== 'lunas' && invoice.status !== 'dibatalkan' ? (
           <>
             <Button
               type="button"

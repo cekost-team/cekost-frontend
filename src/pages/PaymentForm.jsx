@@ -159,7 +159,7 @@ export default function PaymentForm() {
         ])
         const target = invRes?.data || invRes
         const allList = Array.isArray(allRes) ? allRes : allRes?.data || []
-        const openList = allList.filter((item) => item.status !== 'lunas')
+        const openList = allList.filter((item) => item.status !== 'lunas' && item.status !== 'dibatalkan' && (item.sisa ?? 0) > 0)
 
         if (!target) {
           if (!ignore) setNotFound(true)
@@ -561,7 +561,7 @@ export default function PaymentForm() {
                     Nomor Tagihan
                   </span>
                   <span
-                    className="block truncate text-sm leading-[22px] font-semibold text-primary-700"
+                    className="whitespace-nowrap block truncate text-sm leading-[22px] font-semibold text-primary-700"
                     title={invoice.id}
                   >
                     {formatInvoiceNumber(invoice.id)}
@@ -983,7 +983,7 @@ export default function PaymentForm() {
             <div className="bg-surface-container-low rounded-xl p-3 mb-4 space-y-1.5">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="text-muted shrink-0">Tagihan Terkait</span>
-                <span className="font-semibold text-primary-700 text-right" title={invoice.id}>
+                <span className="whitespace-nowrap font-semibold text-primary-700 text-right" title={invoice.id}>
                   {formatInvoiceNumber(invoice.id)}
                 </span>
               </div>
@@ -1093,7 +1093,7 @@ export default function PaymentForm() {
                 <ShieldCheck className="w-[18px] h-[18px]" aria-hidden="true" />
                 <span>Dokumen digital CeKost System</span>
               </div>
-              <span className="font-mono truncate max-w-[45%] text-right" title={invoice.id}>
+              <span className="whitespace-nowrap font-mono truncate max-w-[45%] text-right" title={invoice.id}>
                 {formatInvoiceNumber(invoice.id)}
               </span>
             </div>
