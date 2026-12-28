@@ -40,7 +40,7 @@ export default function Tenants() {
   const [retryTrigger, setRetryTrigger] = useState(0)
 
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('aktif')
+  const [statusFilter, setStatusFilter] = useState('all')
   const [floorFilter, setFloorFilter] = useState('all')
   const [sortBy, setSortBy] = useState('nama')
   const [viewMode, setViewMode] = useState(() => (typeof window !== 'undefined' && window.innerWidth < 1024 ? 'card' : 'table'))
@@ -191,6 +191,7 @@ export default function Tenants() {
 
   const totalCount = tenants.length
   const activeTenants = tenants.filter((t) => t.status === 'aktif')
+  const waitingTenants = tenants.filter((t) => t.status === 'menunggu')
   const movedTenants = tenants.filter((t) => t.status === 'pindah')
   const overdueTenants = activeTenants.filter(
     (t) =>
@@ -225,6 +226,7 @@ export default function Tenants() {
 
     const result = tenants.filter((t) => {
       if (statusFilter === 'aktif' && t.status !== 'aktif') return false
+      if (statusFilter === 'menunggu' && t.status !== 'menunggu') return false
       if (statusFilter === 'pindah' && t.status !== 'pindah') return false
       if (statusFilter === 'menunggak') {
         const inv = t.tagihanTerbaru?.status
@@ -551,6 +553,13 @@ export default function Tenants() {
               className="min-h-[44px] lg:min-h-0"
             />
             <FilterChip
+              label="Menunggu Bayar"
+              count={waitingTenants.length}
+              active={statusFilter === 'menunggu'}
+              onClick={() => setStatusFilter('menunggu')}
+              className="min-h-[44px] lg:min-h-0"
+            />
+            <FilterChip
               label="Menunggak"
               count={overdueTenants.length}
               active={statusFilter === 'menunggak'}
@@ -807,8 +816,9 @@ export default function Tenants() {
           <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
             <h2 className="text-lg font-bold text-ink">Check-out {checkoutTarget.nama}?</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Penghuni Kamar {checkoutTarget.kamarNomor} akan berpindah ke Riwayat Pindah
-              dan kamarnya menjadi tersedia. Riwayat tagihannya tetap tersimpan.
+              {checkoutTarget.status === 'menunggu'
+                ? `Pesanan Kamar ${checkoutTarget.kamarNomor} dibatalkan, tagihan pertamanya dibatalkan, dan kamarnya kembali tersedia.`
+                : `Penghuni Kamar ${checkoutTarget.kamarNomor} akan berpindah ke Riwayat Pindah dan kamarnya menjadi tersedia. Tagihan yang belum lunas dibatalkan dan tidak lagi ditagih.`}
             </p>
             {checkoutError && <p role="alert" className="mt-3 rounded-control bg-status-late-bg px-3 py-2 text-sm text-status-late">{checkoutError}</p>}
             <div className="mt-5 grid grid-cols-2 gap-2">

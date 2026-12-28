@@ -573,8 +573,9 @@ export default function TenantForm() {
                   <span className="block font-semibold">Pembayaran pertama sudah diterima</span>
                   <span className="block text-xs text-muted mt-0.5">
                     Centang hanya bila penghuni benar-benar sudah membayar sewa pertama.
-                    Bila tidak dicentang, tagihan pertama terbit belum bayar dan tidak
-                    ada pemasukan yang tercatat.
+                    Bila tidak dicentang, penghuni berstatus Menunggu Pembayaran dan
+                    kamar Dipesan (belum Aktif, belum Terisi) sampai pembayaran
+                    terverifikasi melunasi tagihan pertama.
                   </span>
                 </span>
               </label>

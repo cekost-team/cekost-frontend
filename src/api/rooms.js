@@ -1,5 +1,11 @@
 import axios from './axios'
 
+const notifyRoomsChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('cekost:rooms-changed'));
+  }
+};
+
 import { USE_DUMMY } from './mode';
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -273,6 +279,7 @@ export async function createRoom(payload) {
     }
   }
   const { data } = await axios.post('/rooms', payload)
+  notifyRoomsChanged()
   return data
 }
 
@@ -327,6 +334,7 @@ export async function updateRoom(id, payload) {
     }
   }
   const { data } = await axios.put(`/rooms/${id}`, payload)
+  notifyRoomsChanged()
   return data
 }
 
@@ -348,5 +356,6 @@ export async function deleteRoom(id) {
     }
   }
   const { data } = await axios.delete(`/rooms/${id}`)
+  notifyRoomsChanged()
   return data
 }

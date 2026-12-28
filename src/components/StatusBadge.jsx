@@ -56,6 +56,10 @@ const STATUS_MAP = {
     label: 'Tersedia',
     className: 'bg-status-paid-bg text-status-paid',
   },
+  dipesan: {
+    label: 'Dipesan',
+    className: 'bg-status-partial-bg text-status-partial',
+  },
   perbaikan: {
     label: 'Perbaikan',
     className: 'bg-status-repair-bg text-status-repair',
@@ -73,6 +77,14 @@ const STATUS_MAP = {
   active: {
     label: 'Aktif',
     className: 'bg-status-paid-bg text-status-paid',
+  },
+  menunggu: {
+    label: 'Menunggu Pembayaran',
+    className: 'bg-status-partial-bg text-status-partial',
+  },
+  dibatalkan: {
+    label: 'Dibatalkan',
+    className: 'bg-status-unpaid-bg text-status-unpaid',
   },
   pindah: {
     label: 'Pindah',

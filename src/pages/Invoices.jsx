@@ -91,6 +91,7 @@ export default function Invoices() {
   const [reminderModal, setReminderModal] = useState({ isOpen: false, invoice: null, mode: 'single' })
   const [notice, setNotice] = useState('')
   const [detailInvoice, setDetailInvoice] = useState(null)
+  const [paymentChooser, setPaymentChooser] = useState(null)
   const [page, setPage] = useState(1)
   const hasLoadedRef = useRef(false)
 
@@ -154,18 +155,20 @@ export default function Invoices() {
   }
 
   const handleNewPayment = async () => {
-    // Selalu bayar tunggakan tertua dulu, bukan tagihan periode yang sedang dibuka.
+    // Pemilik memilih tagihannya dulu dari daftar tunggakan (tertua di
+    // atas), bukan langsung dilompatkan ke tagihan pertama.
+    const openOf = (list) => list
+      .filter((invoice) => invoice.status !== 'lunas' && invoice.status !== 'dibatalkan' && (invoice.sisa ?? 0) > 0)
+      .sort((a, b) => String(a.jatuhTempo || a.periode).localeCompare(String(b.jatuhTempo || b.periode)))
     try {
       const res = await getInvoices()
-      const all = res?.data || res || []
-      const open = all
-        .filter((invoice) => invoice.status !== 'lunas')
-        .sort((a, b) => String(a.jatuhTempo || a.periode).localeCompare(String(b.jatuhTempo || b.periode)))
-      if (open[0]) navigate(`/tagihan/${open[0].id}/bayar`)
+      const open = openOf(res?.data || res || [])
+      if (open.length) setPaymentChooser(open)
       else showToast('Tidak ada tagihan yang belum lunas. Tambahkan penghuni atau buat tagihan terlebih dahulu.')
     } catch {
-      const openInvoice = invoices.find((invoice) => invoice.status !== 'lunas')
-      if (openInvoice) navigate(`/tagihan/${openInvoice.id}/bayar`)
+      const open = openOf(invoices)
+      if (open.length) setPaymentChooser(open)
+      else showToast('Daftar tagihan gagal dimuat. Coba lagi.')
     }
   }
 
@@ -175,7 +178,7 @@ export default function Invoices() {
   }
 
   const handleBroadcastReminder = () => {
-    const unpaidInvoices = filteredInvoices.filter((invoice) => invoice.status !== 'lunas')
+    const unpaidInvoices = filteredInvoices.filter((invoice) => invoice.status !== 'lunas' && invoice.status !== 'dibatalkan')
     if (unpaidInvoices.length === 0) {
       setNotice('Semua tagihan pada periode ini sudah lunas.')
       return
@@ -278,9 +281,11 @@ export default function Invoices() {
   const periodeLabel = formatPeriodeLabel(periode)
   const periodeShort = formatPeriodeShort(periode)
 
-  const totalTagihan = invoices.reduce((sum, inv) => sum + inv.jumlah, 0)
-  const totalTerbayar = invoices.reduce((sum, inv) => sum + inv.terbayar, 0)
-  const totalTunggakan = invoices.reduce((sum, inv) => sum + inv.sisa, 0)
+  // Tagihan dibatalkan (penghuni sudah check-out) tidak masuk total.
+  const activeInvoices = invoices.filter((inv) => inv.status !== 'dibatalkan')
+  const totalTagihan = activeInvoices.reduce((sum, inv) => sum + inv.jumlah, 0)
+  const totalTerbayar = activeInvoices.reduce((sum, inv) => sum + inv.terbayar, 0)
+  const totalTunggakan = activeInvoices.reduce((sum, inv) => sum + inv.sisa, 0)
 
   const lunasCount = invoices.filter((inv) => inv.status === 'lunas').length
   const telatCount = invoices.filter((inv) => inv.status === 'telat').length
@@ -299,7 +304,7 @@ export default function Invoices() {
   // Jatuh tempo terdekat harus menghitung tagihan telat juga; tagihan
   // telat justru yang paling mendesak, bukan disembunyikan dari widget.
   const dueSoonInvoices = invoices
-    .filter((inv) => inv.status !== 'lunas' && (inv.sisa ?? 0) > 0)
+    .filter((inv) => inv.status !== 'lunas' && inv.status !== 'dibatalkan' && (inv.sisa ?? 0) > 0)
     .sort((a, b) => String(a.jatuhTempo || '').localeCompare(String(b.jatuhTempo || '')))
   const nearestDueInvoice = dueSoonInvoices[0] || null
   const nearestDueDaysLate = nearestDueInvoice?.jatuhTempo && lastUpdated
@@ -740,7 +745,7 @@ export default function Invoices() {
           <Button
             type="button"
             variant="secondary"
-            onClick={() => setReminderModal({ isOpen: true, invoices: filteredInvoices.filter(inv => inv.status !== 'lunas'), mode: 'broadcast' })}
+            onClick={() => setReminderModal({ isOpen: true, invoices: filteredInvoices.filter(inv => inv.status !== 'lunas' && inv.status !== 'dibatalkan'), mode: 'broadcast' })}
             icon={<Eye className="w-[18px] h-[18px] text-muted" aria-hidden="true" />}
             className="w-full sm:w-auto bg-surface border-0 hover:bg-surface-container-high text-ink shadow-xs rounded-xl"
           >
@@ -763,6 +768,36 @@ export default function Invoices() {
       <div role="status" className="flex items-start justify-between gap-3 rounded-control bg-primary-50 px-4 py-3 text-sm text-primary-700">
         <span>{notice}</span>
         <button type="button" aria-label="Tutup pemberitahuan" onClick={() => setNotice('')} className="shrink-0 font-bold">×</button>
+      </div>
+    )}
+
+    {paymentChooser && (
+      <div className="fixed inset-0 z-[90] flex items-end justify-center bg-ink/50 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Pilih tagihan yang dibayar" onClick={() => setPaymentChooser(null)}>
+        <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-xl sm:rounded-3xl sm:p-6" onClick={(event) => event.stopPropagation()}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-ink">Pilih Tagihan yang Dibayar</h2>
+              <p className="mt-0.5 text-sm text-muted">Tunggakan tertua tampil paling atas.</p>
+            </div>
+            <button type="button" aria-label="Tutup pilihan tagihan" onClick={() => setPaymentChooser(null)} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted hover:bg-surface-container-high">×</button>
+          </div>
+          <div className="mt-4 flex flex-col gap-2">
+            {paymentChooser.map((invoice) => (
+              <button
+                key={invoice.id}
+                type="button"
+                onClick={() => { setPaymentChooser(null); navigate(`/tagihan/${invoice.id}/bayar`) }}
+                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl bg-surface-container-low px-4 py-3 text-left transition-colors hover:bg-primary-50 cursor-pointer"
+              >
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-ink">{invoice.tenantNama || '-'} · Kamar {invoice.kamarNomor || '-'}</span>
+                  <span className="block text-xs text-muted">{formatPeriodeLabel(invoice.periode)} · Jatuh tempo {invoice.jatuhTempo ? formatDate(invoice.jatuhTempo) : '-'}</span>
+                </span>
+                <span className="shrink-0 text-sm font-bold text-status-late tabular-nums">{formatRupiah(invoice.sisa)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     )}
 

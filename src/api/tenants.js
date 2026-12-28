@@ -1,5 +1,11 @@
 import axios from './axios'
 
+const notifyRoomsChanged = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('cekost:rooms-changed'));
+  }
+};
+
 import { USE_DUMMY } from './mode';
 import { getRooms } from './rooms';
 
@@ -333,7 +339,7 @@ export async function createTenant(payload) {
       jatuhTempo: Number(payload.jatuhTempo ?? payload.tanggalJatuhTempo) || 5,
       deposit: Number(payload.deposit) || 0,
       hargaSewa: Number(payload.hargaSewa) || 0,
-      status: payload.status || 'aktif',
+      status: payload.pembayaranPertamaSudahDiterima ? 'aktif' : 'menunggu',
       catatan: payload.catatan,
       tagihanTerbaru: {
         periode: 'November 2026',
@@ -349,6 +355,7 @@ export async function createTenant(payload) {
     }
   }
   const { data } = await axios.post('/tenants', payload)
+  notifyRoomsChanged()
   return data
 }
 
@@ -398,6 +405,7 @@ export async function updateTenant(id, payload) {
     }
   }
   const { data } = await axios.put(`/tenants/${id}`, payload)
+  notifyRoomsChanged()
   return data
 }
 
@@ -421,6 +429,7 @@ export async function checkoutTenant(id, tanggalKeluar = new Date().toISOString(
     }
   }
   const { data } = await axios.post(`/tenants/${id}/checkout`, { tanggalKeluar })
+  notifyRoomsChanged()
   return data
 }
 
@@ -439,6 +448,7 @@ export async function deleteTenant(id) {
     }
   }
   const { data } = await axios.delete(`/tenants/${id}`)
+  notifyRoomsChanged()
   return data
 }
 

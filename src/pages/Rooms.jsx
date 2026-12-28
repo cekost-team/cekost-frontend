@@ -139,6 +139,7 @@ export default function Rooms() {
   const terisiCount = rooms.filter((r) => r.status === 'terisi').length
   const tersediaCount = rooms.filter((r) => r.status === 'tersedia').length
   const perbaikanCount = rooms.filter((r) => r.status === 'perbaikan').length
+  const dipesanCount = rooms.filter((r) => r.status === 'dipesan').length
   const overdueCount = rooms.filter((r) => r.paymentStatus === 'telat').length
 
   const floor1All = rooms.filter((r) => (r.lantai ?? 1) === 1)
@@ -499,6 +500,13 @@ export default function Rooms() {
               className="min-h-[44px] lg:min-h-0"
             />
             <FilterChip
+              label="Dipesan"
+              count={dipesanCount}
+              active={filterStatus === 'dipesan'}
+              onClick={() => setFilterStatus('dipesan')}
+              className="min-h-[44px] lg:min-h-0"
+            />
+            <FilterChip
               label="Perbaikan"
               count={perbaikanCount}
               active={filterStatus === 'perbaikan'}
@@ -716,6 +724,10 @@ export default function Rooms() {
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-status-late" />
             <span>Menunggak Pembayaran ({overdueCount} Unit)</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-full bg-status-partial" />
+            <span>Dipesan, menunggu bayar ({dipesanCount} Unit)</span>
           </div>
           <div className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-status-repair" />

@@ -574,7 +574,9 @@ export default function Reports() {
                   )}
                   <span>
                     {summary.prevPeriodLabel
-                      ? `vs ${summary.prevPeriodLabel} (${summary.paymentCount} pembayaran)`
+                      ? summary.growthPercent === null
+                        ? `Belum ada pemasukan di ${summary.prevPeriodLabel} · ${summary.paymentCount} pembayaran periode ini`
+                        : `vs ${summary.prevPeriodLabel} (${formatRupiah(summary.prevPemasukan || 0)}) · ${summary.paymentCount} pembayaran periode ini`
                       : `${summary.paymentCount} pembayaran tercatat`}
                   </span>
                 </span>
@@ -716,26 +718,29 @@ export default function Reports() {
                       Total kapasitas {occupancy?.totalRooms ?? 0} kamar tidur
                     </p>
                   </div>
-                  <span
-                    className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${
-                      (occupancy?.availableCount ?? 0) > 0
-                        ? 'bg-status-paid-bg text-status-paid'
-                        : (occupancy?.totalRooms ?? 0) > 0 &&
-                            (occupancy?.occupiedCount ?? 0) >= occupancy.totalRooms
-                          ? 'bg-primary-100 text-primary-700'
-                          : 'bg-status-repair-bg text-status-repair'
-                    }`}
-                  >
-                    {(occupancy?.totalRooms ?? 0) === 0
-                      ? 'Belum ada kamar'
-                      : (occupancy?.availableCount ?? 0) > 0
-                        ? (occupancy?.occupancyPct ?? 0) >= 80
-                          ? 'Optimal'
-                          : 'Tersedia'
-                        : (occupancy?.occupiedCount ?? 0) >= occupancy.totalRooms
-                          ? 'Penuh'
-                          : 'Perbaikan'}
-                  </span>
+                  {(() => {
+                    // Satu sumber kebenaran: badge Tersedia hanya bila
+                    // benar-benar ada kamar siap sewa.
+                    const siapSewa = Math.min(
+                      occupancy?.availableCount ?? 0,
+                      occupancy?.availableNumbers?.length ?? occupancy?.availableCount ?? 0
+                    );
+                    const total = occupancy?.totalRooms ?? 0;
+                    const badge = total === 0
+                      ? { label: 'Belum ada kamar', className: 'bg-status-unpaid-bg text-status-unpaid' }
+                      : siapSewa > 0
+                        ? { label: (occupancy?.occupancyPct ?? 0) >= 80 ? 'Optimal' : 'Tersedia', className: 'bg-status-paid-bg text-status-paid' }
+                        : (occupancy?.occupiedCount ?? 0) >= total
+                          ? { label: 'Penuh', className: 'bg-primary-100 text-primary-700' }
+                          : (occupancy?.reservedCount ?? 0) > 0
+                            ? { label: 'Dipesan', className: 'bg-status-partial-bg text-status-partial' }
+                            : { label: 'Perbaikan', className: 'bg-status-repair-bg text-status-repair' };
+                    return (
+                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold shrink-0 ${badge.className}`}>
+                        {badge.label}
+                      </span>
+                    );
+                  })()}
                 </div>
 
                 <div className="mt-5 flex justify-center">
@@ -753,6 +758,11 @@ export default function Reports() {
                         label: 'Siap Sewa',
                         value: occupancy?.availableCount ?? 0,
                         colorVar: 'var(--color-status-paid)',
+                      },
+                      {
+                        label: 'Dipesan',
+                        value: occupancy?.reservedCount ?? 0,
+                        colorVar: 'var(--color-status-partial)',
                       },
                       {
                         label: 'Perbaikan',
@@ -790,6 +800,23 @@ export default function Reports() {
                       </span>
                       <span className="text-xs text-muted w-9 text-right">
                         {occupancy?.availablePct ?? 0}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="h-2.5 w-2.5 rounded-full bg-status-partial" />
+                      <span className="font-medium text-ink">Dipesan, menunggu bayar</span>
+                    </div>
+                    <div className="flex items-center gap-2 tabular-nums">
+                      <span className="font-semibold text-ink">
+                        {occupancy?.reservedCount ?? 0} kamar
+                      </span>
+                      <span className="text-xs text-muted w-9 text-right">
+                        {(occupancy?.totalRooms ?? 0) > 0
+                          ? Math.round(((occupancy?.reservedCount ?? 0) / occupancy.totalRooms) * 100)
+                          : 0}%
                       </span>
                     </div>
                   </div>

@@ -187,8 +187,16 @@ export default function MainLayout() {
     }
 
     loadRegisteredRoomCount()
+    // Counter kamar tidak boleh basi sampai reload: segarkan berkala,
+    // saat tab kembali fokus, dan saat ada perubahan data kamar/penghuni.
+    const interval = setInterval(loadRegisteredRoomCount, 20_000)
+    window.addEventListener('focus', loadRegisteredRoomCount)
+    window.addEventListener('cekost:rooms-changed', loadRegisteredRoomCount)
     return () => {
       active = false
+      clearInterval(interval)
+      window.removeEventListener('focus', loadRegisteredRoomCount)
+      window.removeEventListener('cekost:rooms-changed', loadRegisteredRoomCount)
     }
   }, [isOwner, location.pathname])
 
@@ -217,14 +225,16 @@ export default function MainLayout() {
     }
 
     window.addEventListener('cekost:payment-recorded', loadRecentPayments)
+    window.addEventListener('focus', loadRecentPayments)
     loadRecentPayments()
     const interval = setInterval(loadRecentPayments, 20_000)
     return () => {
       active = false
       window.removeEventListener('cekost:payment-recorded', loadRecentPayments)
+      window.removeEventListener('focus', loadRecentPayments)
       clearInterval(interval)
     }
-  }, [isOwner, user?.id])
+  }, [isOwner, user?.id, location.pathname, notificationsOpen])
 
   // Koneksi real-time (SSE) untuk notifikasi pembayaran masuk dari penghuni.
   useEffect(() => {
